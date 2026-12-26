@@ -2236,25 +2236,28 @@ const EUWorld3D = {
         if (label._cityKey === key) return;
         label._cityKey = key;
         const parts = [];
+        // Every badge carries a glossary term: the codex tooltip (1 s hover
+        // dwell, the game's own popup — never a native title) explains what the
+        // mark means, and data-codex-title names the realm in question.
         if (status) {
             if (status.nprManpower) {
                 const tip = this._t('info.nprManpowerToken', 'Жетон +1 к военной мощи малой державы');
-                parts.push(`<i class="cb cb-npr-manpower" title="${P.esc(tip)}" aria-label="${P.esc(tip)}">+${P.esc(status.nprManpower)}${P.icon('reserve')}</i>`);
+                parts.push(`<i class="cb cb-npr-manpower" data-term="npr" data-codex-title="${P.esc(tip)}" title="${P.esc(tip)}" aria-label="${P.esc(tip)}">+${P.esc(status.nprManpower)}${P.icon('reserve')}</i>`);
             }
-            if (status.war) parts.push(`<i class="cb cb-war" title="${P.esc(this._t('info.atWar', 'Война'))}">⚔</i>`);
-            if (status.siege) parts.push(`<i class="cb cb-siege" aria-label="${P.esc(this._t('action.siege', 'Осада'))}" title="${P.esc(this._t('action.siege', 'Осада'))}"></i>`);
-            if (status.occupiedBy) parts.push(`<i class="cb cb-occ" style="--bc:${P.esc(this.colorForRealm(status.occupiedBy))}" title="${P.esc(this._t('info.occupied', 'Оккупация'))}: ${P.esc(P.realm(status.occupiedBy))}">⚑</i>`);
-            if (status.rebel) parts.push(`<i class="cb cb-unrest cb-fire" aria-hidden="true" title="${P.esc(this._t('info.rebel', 'Мятежники'))}"><svg viewBox="0 0 16 20" focusable="false"><path d="M8 1c1 4-2 4-1 7 1-.7 2-1.8 2-3 4 3 5 6 4 9a5 5 0 0 1-10 0c0-3 2-5 5-8-.4 2-.1 3 0 4C10 7 8 4 8 1Z"/></svg></i>`);
-            else if (status.unrest) parts.push(`<i class="cb cb-unrest cb-fire" aria-hidden="true" title="${P.esc(this._t('info.unrest', 'Беспорядки'))}"><svg viewBox="0 0 16 20" focusable="false"><path d="M8 1c1 4-2 4-1 7 1-.7 2-1.8 2-3 4 3 5 6 4 9a5 5 0 0 1-10 0c0-3 2-5 5-8-.4 2-.1 3 0 4C10 7 8 4 8 1Z"/></svg></i>`);
-            if (status.overlord) parts.push(`<i class="cb cb-vassal" style="--bc:${P.esc(this.colorForRealm(status.overlord))}" title="${P.esc(this._t('info.overlord', 'Сюзерен'))}: ${P.esc(P.realm(status.overlord))}">♛</i>`);
-            if (status.ally) parts.push(`<i class="cb cb-ally${status.allyMine ? ' mine' : ''}" data-city-realm="${P.esc(status.ally)}" role="button" tabindex="0" aria-label="${P.esc(P.realm(status.ally))}" style="--bc:${P.esc(this.colorForRealm(status.ally))}" title="${P.esc(this._t('info.allies', 'Союзник'))}: ${P.esc(P.realm(status.ally))}">★</i>`);
+            if (status.war) parts.push(`<i class="cb cb-war" data-term="act.declareWar" data-codex-title="${P.esc(this._t('info.atWar', 'Война'))}" title="${P.esc(this._t('info.atWar', 'Война'))}">⚔</i>`);
+            if (status.siege) parts.push(`<i class="cb cb-siege" data-term="act.siege" data-codex-title="${P.esc(this._t('action.siege', 'Осада'))}" aria-label="${P.esc(this._t('action.siege', 'Осада'))}" title="${P.esc(this._t('action.siege', 'Осада'))}"></i>`);
+            if (status.occupiedBy) parts.push(`<i class="cb cb-occ" style="--bc:${P.esc(this.colorForRealm(status.occupiedBy))}" data-term="occupation" data-codex-title="${P.esc(this._t('info.occupied', 'Оккупация'))}: ${P.esc(P.realm(status.occupiedBy))}" title="${P.esc(this._t('info.occupied', 'Оккупация'))}: ${P.esc(P.realm(status.occupiedBy))}">⚑</i>`);
+            if (status.rebel) parts.push(`<i class="cb cb-unrest cb-fire" aria-hidden="true" data-term="unrest" data-codex-title="${P.esc(this._t('info.rebel', 'Мятежники'))}" title="${P.esc(this._t('info.rebel', 'Мятежники'))}"><svg viewBox="0 0 16 20" focusable="false"><path d="M8 1c1 4-2 4-1 7 1-.7 2-1.8 2-3 4 3 5 6 4 9a5 5 0 0 1-10 0c0-3 2-5 5-8-.4 2-.1 3 0 4C10 7 8 4 8 1Z"/></svg></i>`);
+            else if (status.unrest) parts.push(`<i class="cb cb-unrest cb-fire" aria-hidden="true" data-term="unrest" data-codex-title="${P.esc(this._t('info.unrest', 'Беспорядки'))}" title="${P.esc(this._t('info.unrest', 'Беспорядки'))}"><svg viewBox="0 0 16 20" focusable="false"><path d="M8 1c1 4-2 4-1 7 1-.7 2-1.8 2-3 4 3 5 6 4 9a5 5 0 0 1-10 0c0-3 2-5 5-8-.4 2-.1 3 0 4C10 7 8 4 8 1Z"/></svg></i>`);
+            if (status.overlord) parts.push(`<i class="cb cb-vassal" style="--bc:${P.esc(this.colorForRealm(status.overlord))}" data-term="vassal" data-codex-title="${P.esc(this._t('info.overlord', 'Сюзерен'))}: ${P.esc(P.realm(status.overlord))}" title="${P.esc(this._t('info.overlord', 'Сюзерен'))}: ${P.esc(P.realm(status.overlord))}">♛</i>`);
+            if (status.ally) parts.push(`<i class="cb cb-ally${status.allyMine ? ' mine' : ''}" data-city-realm="${P.esc(status.ally)}" role="button" tabindex="0" aria-label="${P.esc(P.realm(status.ally))}" style="--bc:${P.esc(this.colorForRealm(status.ally))}" data-term="${status.allyKind === 'marriage' ? 'marriage' : 'alliance'}" data-codex-title="${P.esc(this._t('info.allies', 'Союзник'))}: ${P.esc(P.realm(status.ally))}" title="${P.esc(this._t('info.allies', 'Союзник'))}: ${P.esc(P.realm(status.ally))}">★</i>`);
         }
         // A vassal town: the suzerain's coat is the 3D banner over the city, so
         // the label carries just the vassal's round medallion badge.
         const pair = typeof P.shieldPair === 'function' ? P.shieldPair(owner, status) : { big: owner, small: null };
         const vassalBadge = pair.big && pair.small
-            ? `<span class="city-vassal" data-city-realm="${P.esc(pair.small)}" role="button" tabindex="0" aria-label="${P.esc(P.realm(pair.small))}">${P.shield(pair.small, 'city-vassal-shield')}</span>` : '';
-        const coat = !vassalBadge && owner && typeof P.shield === 'function' ? `<span class="city-coat" data-city-realm="${P.esc(owner)}" role="button" tabindex="0" aria-label="${P.esc(P.realm(owner))}">${P.shield(owner, 'city-shield')}</span>` : '';
+            ? `<span class="city-vassal" data-city-realm="${P.esc(pair.small)}" role="button" tabindex="0" aria-label="${P.esc(P.realm(pair.small))}" data-term="vassal" data-codex-title="${P.esc(this._t('info.vassal', 'Вассал'))}: ${P.esc(P.realm(pair.small))}">${P.shield(pair.small, 'city-vassal-shield')}</span>` : '';
+        const coat = !vassalBadge && owner && typeof P.shield === 'function' ? `<span class="city-coat" data-city-realm="${P.esc(owner)}" role="button" tabindex="0" aria-label="${P.esc(P.realm(owner))}" data-map-kind="realm" data-map-id="${P.esc(owner)}" data-map-label="${P.esc(P.realm(owner))}">${P.shield(owner, 'city-shield')}</span>` : '';
         // The harbour is a token set into the town disc on the board (see
         // _buildPortToken); the label carries no port icon.
         el.innerHTML = `${vassalBadge || coat}<span class="city-name">${P.esc(name)}</span>${parts.length ? `<span class="city-badges">${parts.join('')}</span>` : ''}`;
@@ -2370,6 +2373,7 @@ const EUWorld3D = {
         if (!meta) return null;
         meta = this._resolveDistantArea(meta);
         if (!meta) return null;
+        if (meta.cityBadge) return `badge:${meta.cityBadge}:${meta.name || ''}`;
         if (meta.kind === 'tradeNode') return 'trade:' + meta.id;
         if (meta.kind === 'navalTarget') return 'naval:' + meta.to;
         if (meta.kind === 'token' && meta.token) { const t = meta.token; return `token:${t.type}:${t.realm}:${t.area}`; }
@@ -2412,6 +2416,13 @@ const EUWorld3D = {
     },
     _emitHover(meta, event) {
         meta = this._resolveDistantArea(meta);
+        // A city status badge explains itself: the built-in popup names the
+        // mark (and the occupier, for occupation), like every other token.
+        if (meta && meta.cityBadge) {
+            if (this._hoverCb) this._hoverCb({ kind: 'cityBadge', badge: meta.cityBadge, province: meta.name,
+                occupier: meta.badgeRealm || null }, event ? { x: event.clientX, y: event.clientY } : null, null);
+            return;
+        }
         if (meta && meta.kind === 'tradeNode') {
             const key = 'trade:' + meta.id;
             if (key !== this._hoverName) {

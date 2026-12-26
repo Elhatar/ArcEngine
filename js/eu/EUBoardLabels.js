@@ -570,6 +570,14 @@ const EUBoardLabels = {
                     const centerY = roof + shieldSize * .12;
                     addCityShield(rec, pair.big, shieldSize, centerY, radius*.16,
                         {kind:'realm',id:pair.big});
+                    // A vassal town: the vassal's own half-size shield hangs at
+                    // the suzerain's shield's bottom-right corner, beside it —
+                    // the disc medallion below stays the pedestal mark.
+                    if (pair.small) {
+                        const smallSize = shieldSize * .5;
+                        addCityShield(rec, pair.small, smallSize, centerY - shieldSize * .30, radius*.08,
+                            {kind:'realm',id:pair.small}, shieldSize * .56);
+                    }
 
                 }
             }
@@ -596,8 +604,11 @@ const EUBoardLabels = {
                     (st.unrest || st.rebel) && (st.rebel ? 4 : 3)].filter(v => v !== /** @type {any} */ (false) && v != null);
                 if (showLabel) icons.forEach((icon, j) => {
                     const size = height * .9, cx = x + width / 2 + size * (.55 + j);
+                    // Each badge quad carries its own hover meta: a 1 s dwell on
+                    // the mark explains the mark, not the whole city.
+                    const badge = icon === 0 ? 'war' : icon === 1 ? 'siege' : icon === 2 ? 'occupation' : icon === 4 ? 'rebel' : 'unrest';
                     addQuad('cityStatus', this.statusMat, rec, cx, z, size, size, surfaceY + 2.7,
-                        [icon / 16, 0, (icon + 1) / 16, 1], meta);
+                        [icon / 16, 0, (icon + 1) / 16, 1], { ...meta, cityBadge: badge, badgeRealm: icon === 2 ? st.occupiedBy : null });
                 });
 
             }

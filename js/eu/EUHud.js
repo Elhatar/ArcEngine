@@ -3902,6 +3902,23 @@ const EUHud = {
             : `p|${province.kind}|${province.name || ''}|${province.area || ''}|${province.offLimits}|${province.layer}|${row ? (row.owner === 'npr' ? row.npr : row.owner) : ''}`;
         if (showKey === this._hoverShowKey && !el.hidden) return;
         this._hoverShowKey = showKey;
+        if (province.kind === 'cityBadge') {
+            const ru = !P._isRu || P._isRu();
+            const texts = {
+                war: { t: ru ? 'Война' : 'War', d: ru ? 'Держава города ведёт войну — вражеские города можно осаждать.' : "The city's realm is at war — enemy cities can be besieged." },
+                siege: { t: ru ? 'Осада' : 'Siege', d: ru ? 'Город осаждён: осаждающая армия ждёт штурма или сдачи.' : 'The city is besieged: the army around it awaits an assault or surrender.' },
+                occupation: { t: (ru ? 'Оккупация' : 'Occupation') + (province.occupier ? ': ' + P.realm(province.occupier) : ''), d: ru ? 'Город занят чужой армией — оккупированные города не дают дохода хозяину.' : 'The city is held by a foreign army — occupied cities pay no income to their owner.' },
+                unrest: { t: ru ? 'Беспорядки' : 'Unrest', d: ru ? 'Жетон беспорядков в городе: снимите беспокойство, иначе начнётся мятеж.' : 'An unrest token in the city: calm it before a rebellion breaks out.' },
+                rebel: { t: ru ? 'Мятеж' : 'Rebellion', d: ru ? 'Город восстал: в нём поднялись мятежники.' : 'The city has risen in rebellion.' },
+            };
+            const row = texts[province.badge] || { t: province.badge, d: '' };
+            const key = `b|${province.badge}|${province.province || ''}|${province.occupier || ''}`;
+            if (key === this._hoverShowKey && !el.hidden) return;
+            this._hoverShowKey = key;
+            el.innerHTML = `<small>${P.esc(ru ? 'Плашка города' : 'City badge')}</small><b>${P.esc(row.t)}</b><span>${P.esc(row.d)}</span>`;
+            place(110);
+            return;
+        }
         if (province.kind === 'token' && province.token) {
             const tk = province.token;
             const isNavy = tk.type === 'navy';
