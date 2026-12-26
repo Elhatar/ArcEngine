@@ -7,3 +7,6 @@
 /dist/
 /witcher/saves/
 /.cache/
+/witcher/cloud/dist/
+/witcher/cloud/.wrangler/
+/witcher/cloud/node_modules/

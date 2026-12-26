@@ -1,0 +1,11 @@
+{
+    // Settings of the cloud server; deployed by witcher-cloud.bat (see README.md).
+    "name": "witcher-old-world",
+    "main": "worker.mjs",
+    "compatibility_date": "2026-06-01",
+    "workers_dev": true,
+    "assets": { "directory": "dist/site", "run_worker_first": ["/", "/ws"] },
+    // SQLite storage is the only kind of Durable Object the free plan has.
+    "durable_objects": { "bindings": [{ "name": "TABLES", "class_name": "Table" }] },
+    "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Table"] }]
+}

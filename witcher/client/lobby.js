@@ -1,7 +1,8 @@
 // Lobby: name, school (with a rotating miniature preview), seats with bots, host settings,
 // expansions, saved games, LAN addresses.
-import { S, $, send, btn } from './ctx.js';
+import { S, $, send, btn, toast } from './ctx.js';
 import { Store } from './store.js';
+import { TABLE, tableLink, newTable } from './table.js';
 import { icon } from './icons.js';
 import { esc } from './cards.js';
 import { SCHOOLS, SCHOOL_ORDER, GAME_MODES, HOUSE_RULES, EXPANSIONS_READY, BALANCES, normalizeMageName } from '/shared/data/rules-data.mjs';
@@ -86,12 +87,18 @@ export function renderLobby() {
             <div style="margin-top:4px">«По следу монстра», «Цири и доп. события», «Чародеи» и «Скеллиге» всегда включены.</div></div>
             ${isHost && L.saves && L.saves.length ? `<h3>Сохранённые партии</h3><div class="saves">${L.saves.slice(0, 16).map(n => btn({ label: esc(n), small: true, data: `data-load="${esc(n)}"`, icon: icon('save') })).join('')}</div>` : ''}
             <div class="lobby-actions">${isHost ? btn({ id: 'lStart', label: 'Начать партию', primary: true, key: 'Enter' }) : '<span style="color:var(--dim)">Ждём, пока хозяин начнёт партию…</span>'}${isHost && solo ? btn({ id: 'lTutorial', label: 'Обучающая миссия', icon: icon('book'), small: true }) : ''}</div>
-            <div class="lan">Друзья в той же сети подключаются по адресу: ${(L.addresses || []).map(a => `<code>http://${a}:${L.port}/</code>`).join(' ') || '<code>' + location.host + '</code>'}</div>
+            <div class="lan">${TABLE
+                ? `Друзья подключаются по ссылке: <code>${esc(tableLink())}</code> ${btn({ id: 'lCopy', label: 'Скопировать ссылку', small: true })} ${btn({ id: 'lNewTable', label: 'Открыть новый стол', small: true })}`
+                : `Друзья в той же сети подключаются по адресу: ${(L.addresses || []).map(a => `<code>http://${a}:${L.port}/</code>`).join(' ') || '<code>' + location.host + '</code>'}`}</div>
         </div></div></div>`;
     el.querySelector('.lobby-box').scrollTop = scrollTop;
     const nameIn = $('lName');
     nameIn.onchange = () => { S.name = nameIn.value; Store.set('name', S.name); send({ t: 'lobby', name: nameIn.value }); };
     if (prevActive === 'lName') { nameIn.focus(); nameIn.setSelectionRange(nameIn.value.length, nameIn.value.length); }
+    if (TABLE) {
+        $('lCopy').onclick = () => navigator.clipboard.writeText(tableLink()).then(() => toast('Ссылка скопирована', 'info'), () => toast('Браузер не дал скопировать — выделите ссылку вручную'));
+        $('lNewTable').onclick = newTable;
+    }
     for (const b of el.querySelectorAll('[data-school-info]')) b.onclick = (e) => {
         e.stopPropagation();
         openSchoolInfo(b.dataset.schoolInfo);

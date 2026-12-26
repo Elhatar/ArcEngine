@@ -13,7 +13,7 @@ const STEPS = [
     ['события из md актуальны', () => node([path.join(ROOT, 'tools/events-gen.mjs'), '--check'])],
     ['маги из md актуальны', () => node([path.join(ROOT, 'tools/mages-gen.mjs'), '--check'])],
     ['синтаксис модулей', () => {
-        for (const f of [...files('client'), ...files('shared'), ...files('shared/engine'), ...files('shared/data'), path.join(ROOT, 'server.mjs')]) {
+        for (const f of [...files('client'), ...files('shared'), ...files('shared/engine'), ...files('shared/data'), ...files('cloud'), path.join(ROOT, 'site.mjs'), path.join(ROOT, 'room.mjs'), path.join(ROOT, 'server.mjs')]) {
             const r = node(['--check', f]); if (r.status) return r;
         }
         return { status: 0 };

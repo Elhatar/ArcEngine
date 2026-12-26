@@ -311,14 +311,17 @@ function state_locPop(st, terrain, take = false) {
     return take ? pile.pop() : pile[pile.length - 1];
 }
 function save(name, st) {
-    fs.mkdirSync(SAVES, { recursive: true });
     st.events = [];
     const seats = st.players.map(p => ({ name: p.name, school: p.school, bot: p.bot }));
-    fs.writeFileSync(path.join(SAVES, name + '.json'), JSON.stringify({ v: 1, seats, state: st }));
-    return name;
+    return { name, json: JSON.stringify({ v: 1, seats, state: st }) };
 }
 export const SCENARIO_NAMES = ['Песочница — битва', 'Песочница — покер', 'Песочница — исследование', 'Песочница — снаряжение', 'Песочница — Цири и доп. события', 'Песочница — Цири', 'Песочница — бомбы', 'Песочница — По следу монстра', 'Песочница — уязвимости и особые атаки', 'Песочница — битва ведьмаков', 'Песочница — легендарная охота', 'Песочница — Скеллиге', 'Песочница — Чародеи', 'Песочница — середина партии'];
-export function writeScenarios() {
+/** The sandboxes as saves: [{ name, json }]. The LAN server writes them to files, the cloud build bundles them. */
+export function buildScenarios() {
     return [save('Песочница — битва', fightScenario()), save('Песочница — покер', pokerScenario()), save('Песочница — исследование', exploreScenario()), save('Песочница — снаряжение', gearScenario()), save('Песочница — Цири и доп. события', ciriScenario()), save('Песочница — Цири', ciriHeroScenario()), save('Песочница — бомбы', bombScenario()), save('Песочница — По следу монстра', trailScenario()), save('Песочница — уязвимости и особые атаки', vulnScenario()), save('Песочница — битва ведьмаков', duelScenario()), save('Песочница — легендарная охота', legendScenario()), save('Песочница — Скеллиге', skelligeScenario()), save('Песочница — Чародеи', magesScenario()), save('Песочница — середина партии', midGameScenario())];
+}
+export function writeScenarios() {
+    fs.mkdirSync(SAVES, { recursive: true });
+    return buildScenarios().map(({ name, json }) => { fs.writeFileSync(path.join(SAVES, name + '.json'), json); return name; });
 }
 if (process.argv[1] && process.argv[1].endsWith('scenarios.mjs')) console.log(writeScenarios().join('\n'));

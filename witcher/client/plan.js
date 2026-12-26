@@ -5,6 +5,7 @@
 // карте — фантомный путь, которым она пройдёт.
 import { S, $, send, btn, toast } from './ctx.js';
 import { Store } from './store.js';
+import { tableKey } from './table.js';
 import { esc } from './cards.js';
 import { planPath, planSummary } from '/shared/plan.mjs';
 
@@ -25,7 +26,7 @@ function gameKey(v) {
 function load(v) {
     const key = gameKey(v);
     if (!key || PLAN.key === key) return;      // уже загружено для этой партии
-    const saved = Store.get('plan', null);
+    const saved = Store.get(tableKey('plan'), null);
     PLAN.asking = false;
     if (saved && saved.key === key && Array.isArray(saved.cmds)) {
         // localStorage may outlive a client version or be partially corrupted. Keep only
@@ -42,7 +43,7 @@ function load(v) {
 
 function save() {
     PLAN.key = PLAN.key || gameKey(S.view);
-    Store.set('plan', { key: PLAN.key, cmds: PLAN.cmds, startLoc: PLAN.startLoc });
+    Store.set(tableKey('plan'), { key: PLAN.key, cmds: PLAN.cmds, startLoc: PLAN.startLoc });
 }
 
 export function clearPlan() {
@@ -50,7 +51,7 @@ export function clearPlan() {
     PLAN.asking = false;
     PLAN.startLoc = null;
     PLAN.key = '';
-    Store.set('plan', { key: '', cmds: [] });
+    Store.set(tableKey('plan'), { key: '', cmds: [] });
 }
 
 // Заготовить можно только фазу I: команды, которые её завершают, в репетицию не пускаем.

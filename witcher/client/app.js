@@ -4,6 +4,7 @@ import { specialLocationMarkers } from './markers.mjs';
 // table in board.js.
 import { S, $, send, cmd, toast, banner, me, askVisible, askDismiss } from './ctx.js';
 import { Store } from './store.js';
+import { TABLE, tableKey } from './table.js';
 import { Board } from './board.js';
 import { loadArtIndex, esc } from './cards.js';
 import { renderLobby, closeLobbyPreview } from './lobby.js';
@@ -96,8 +97,10 @@ function ensureBoard() {
 // Connection
 // ---------------------------------------------------------------------------------------------
 let retry = 0;
+// Proxies drop a silent connection. The cloud answers 'ping' without waking the table; the LAN server ignores it.
+setInterval(() => { if (S.ws && S.ws.readyState === 1) S.ws.send('ping'); }, 40000);
 function connect() {
-    const ws = S.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+    const ws = S.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws' + (TABLE ? '?table=' + TABLE : ''));
     ws.onopen = () => { retry = 0; send({ t: 'join', token: S.token, name: S.name }); };
     ws.onmessage = (ev) => { let m; try { m = JSON.parse(ev.data); } catch { return; } onMessage(m); };
     ws.onclose = () => {
@@ -112,7 +115,7 @@ function onMessage(m) {
     switch (m.t) {
         case 'welcome':
             if (m.build && window.__BUILD && m.build !== window.__BUILD) { location.reload(); return; }
-            S.you = m.seat; if (m.token) { S.token = m.token; Store.set('token', m.token); }
+            S.you = m.seat; if (m.token) { S.token = m.token; Store.set(tableKey('token'), m.token); }
             break;
         case 'lobby':
             S.lobby = m;

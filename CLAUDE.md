@@ -35,6 +35,7 @@ Objects (импорт FBX/GLB, гизмо, свойства объектов, а
 
 ```
 witcher.bat                          # сервер + браузер, порт 8095 (или следующий свободный)
+witcher-cloud.bat                    # публикация Ведьмака на Cloudflare (witcher/cloud/README.md)
 node witcher/tools/check.mjs         # единые ворота: данные из md, синтаксис, аудит правил, партии ботов
 node witcher/tools/import.mjs        # пересобрать shared/data/gen-data.mjs из Witcher/**/*.md
 ```

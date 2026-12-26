@@ -1,10 +1,11 @@
 // Shared client context: connection, latest server message, small UI helpers.
 import { Store } from './store.js';
 import { sfx } from './sound.js';
+import { tableKey } from './table.js';
 
 export const $ = (id) => document.getElementById(id);
 export const S = {
-    ws: null, token: Store.get('token', null), name: Store.get('name', ''),
+    ws: null, token: Store.get(tableKey('token'), null), name: Store.get('name', ''),
     you: -1, host: false, lobby: null, view: null, options: null, undo: null, chat: [],
     build: null, board: null, planCmd: null, ui: { rowOpen: false, sel: [], pay: null, combo: [], fightSnap: null, fightResult: null, pokerSnap: null, tab: 'log' },
     rerender: () => {},

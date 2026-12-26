@@ -83,7 +83,7 @@ test('ui: лобби — хозяин выбирает школу бота, се
     assert.match(lobby, /botSchool: \{ id: Number\(c\.dataset\.botschool\), school: c\.value \}/, 'смена школы бота уходит сообщением botSchool');
     assert.match(lobby, /isHost && s\.bot \? botSchoolSel\(s\)/, 'выбор показывается только хозяину и только для ботов');
     assert.match(lobby, /held\.has\(k\) \|\| !open|!open \|\| held\.has\(k\)/, 'занятые и закрытые школы выключены в списке');
-    const server = readFileSync(new URL('../server.mjs', import.meta.url), 'utf8');
+    const server = readFileSync(new URL('../room.mjs', import.meta.url), 'utf8');
     const hostAt = server.indexOf('if (isHost(sock)) {');
     const botAt = server.indexOf('m.botSchool');
     assert.ok(hostAt >= 0 && hostAt < botAt, 'сервер: обработчик botSchool внутри блока isHost');

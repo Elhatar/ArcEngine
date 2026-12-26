@@ -5,9 +5,12 @@
 не покрыто книгой — решение пишется в `docs/witcher/02-decisions.md` и в комментарий у кода.
 
 ```
-server.mjs              HTTP + WebSocket (свой RFC 6455), комната, лобби, боты, отмена (снимки),
-                        сохранения (witcher/saves, не в git), переподключение по токену,
-                        /models/<id>.json — OBJ из Witcher/ → прорежённый меш, /art-index.json
+room.mjs                стол: лобби, места, боты, отмена (снимки), сохранения, переподключение по
+                        токену — без Node, общий для server.mjs и cloud/
+server.mjs              LAN-сервер: HTTP + WebSocket (свой RFC 6455), один стол, witcher/saves (не в git)
+site.mjs                /models/<id>.json — OBJ из Witcher/ → прорежённый меш, /art-index.json, index.html
+cloud/                  бесплатный хостинг (Cloudflare): стол по ссылке, публикация — cloud/README.md;
+                        корневой ../witcher-cloud.bat
 witcher.bat             запуск (Windows); корневой ../witcher.bat вызывает его
 shared/data/gen-data.mjs   ГЕНЕРИРУЕТСЯ tools/import.mjs из md — руками не править
 shared/data/rules-data.mjs таблицы правил (стартовые ресурсы, ряд, школы, локации), режимы и правила стола
@@ -32,6 +35,7 @@ client/                 браузер: app.js (связь, события, кл
                         toon.js (toon-материал без обводки), fonts/ (OFL, LICENSE.md)
 client/assets/cards/    рамки, медальоны, глифы, пергамент — вырезаны tools/frames.mjs из сканов
 client/assets/continent.jpg  поле (вырезано из Witcher/Прочее/Игровой стол.jpg)
+tools/cloud.test.mjs    облачный стол переживает выгрузку из памяти, боты по будильнику
 tools/check.mjs         ЕДИНЫЕ ВОРОТА — гонять перед коммитом
 tools/rules.test.mjs    аудит правил со ссылками на страницы + партии ботов 1–5 игроков
 tools/explore.test.mjs  исследование/задания/снаряжение, уникальность карт, карты битвы
