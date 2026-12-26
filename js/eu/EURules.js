@@ -24800,7 +24800,12 @@ EURules.cardDecisions = function cardDecisions(state, seat, face) {
         const areas = scriptAreas(state, mat.id).filter(area => area && !EURules.isOffLimits(state, area));
         if (areas.length) variants.push({ id: 'resolve', label: 'Разместить 3 наёмных пехотинца', choices: [target('area', 'Ваша область', areas)] });
     } else if (['DIP-03', 'DIP-04'].includes(face.group)) {
-        for (const id of relationCardTargets(state, mat, face)) variants.push({ id, realm: id, label: face.title + ' · ' + realmTitle(id), choices: [] });
+        // One variant with a Realm target: the 3D map lights up every candidate
+        // and the pick is a click on that Realm's lands — not a wall of variant
+        // buttons. The printed sentence revalidates the choice server-side.
+        const ids = relationCardTargets(state, mat, face).sort();
+        if (ids.length) variants.push({ id: 'relation', label: face.title,
+            choices: [target('realm', 'Держава', ids, 1, { labels: Object.fromEntries(ids.map(id => [id, realmTitle(id)])) })] });
     } else if (face.group === 'ADM-07') {
         if (CATHOLIC_FAMILY.includes(missionRealmFaith(state, mat.id))) {
             const gift = scenarioOf(state)?.id === 'S1-02' && mat.id === 'papal-states';
@@ -24911,7 +24916,7 @@ EURules.add('playCard', {
                 if (!Array.isArray(values) || (c.optional ? values.length > c.count : values.length !== c.count) || values.some(v => !c.options.includes(v)) || !c.repeated && new Set(values).size !== values.length) return { ok: false, reason: 'недопустимые цели карты' };
             }
             if (face.group === 'ADM-07') cmd = { ...cmd, mode: cmd.reward, area: cmd.targets?.area?.[0], realm: cmd.targets?.realm?.[0] };
-            if (['DIP-03', 'DIP-04', 'DIP-06'].includes(face.group)) cmd = { ...cmd, realm: choice.realm };
+            if (['DIP-03', 'DIP-04', 'DIP-06'].includes(face.group)) cmd = { ...cmd, realm: cmd.targets?.realm?.[0] || choice.realm };
             if (face.group === 'DIP-07') cmd = { ...cmd, mode: choice.mode, realm: choice.realm };
             if (/Display/.test(face.type)) cmd = { ...cmd, replaceDisplay: cmd.targets?.replaceDisplay || [] };
         }

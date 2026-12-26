@@ -240,8 +240,12 @@ for (const mode of ['active', 'full', 'actor-war', 'target-war', 'vassal']) test
 
 test('DIP-04 Royal Marriage plays its actual NPR effect and costs 1 DIP without a PR card reward', () => {
     const P = table(), cmd = card(P, 'DIP-04-1'); inf(P, 0, 'BAVARIA & SWABIA', 1);
-    assert.ok(view(P, 0).hand[0].play.variants.some(v => v.id === 'bavaria'));
-    success(P.run({ ...cmd, reward: 'bavaria', targets: {} })); assert.deepEqual(plain(P.s.mats[0].marriages), ['bavaria']);
+    // One variant with a Realm target: the 3D map lights up the candidates and
+    // the pick is a click on that Realm, not a wall of variant buttons.
+    const play = view(P, 0).hand[0].play;
+    assert.equal(play.variants.length, 1); assert.equal(play.variants[0].id, 'relation');
+    assert.ok(play.variants[0].choices[0].options.includes('bavaria'));
+    success(P.run({ ...cmd, reward: 'relation', targets: { realm: ['bavaria'] } })); assert.deepEqual(plain(P.s.mats[0].marriages), ['bavaria']);
     assert.equal(P.s.mats[0].monarch.dip, 7); assert.equal(P.s.hands[0].length, 0); assert.equal(P.s.turn.seat, 1);
     assert.equal(P.s.decks.DIP.discard.filter(id => id === 'DIP-04-1').length, 1); assert.equal(cubes(P, 0, 'BAVARIA & SWABIA'), 1);
 });
@@ -259,7 +263,7 @@ for (const discount of [false, true]) test('DIP-03 New Alliance resolves removal
     if (discount) P.s.mats[0].display = [{ id: 'DIP-05-1', uses: 3, used: 0 }];
     const expected = discount ? 3 : 4;
     assert.equal(view(P, 0).hand[0].price.power.dip, expected);
-    success(P.run({ ...cmd, reward: 'bavaria' })); assert.equal(P.s.mats[0].monarch.dip, 8 - expected); assert.equal(P.s.mats[0].ducats, 28);
+    success(P.run({ ...cmd, reward: 'relation', targets: { realm: ['bavaria'] } })); assert.equal(P.s.mats[0].monarch.dip, 8 - expected); assert.equal(P.s.mats[0].ducats, 28);
     assert.equal(P.s.turn.seat, 0);
     // The removal takes every cube the stage states (§16.3), so it resolved
     // with the play itself; what waits is the placement.

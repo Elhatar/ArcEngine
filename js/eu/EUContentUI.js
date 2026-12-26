@@ -126,13 +126,19 @@ const EUContentUI = {
             return `<option value="${esc(o)}"${mapAttr}>${esc(label)}</option>`;
         }).join('');
         // A decision the player answers by clicking the map needs no button:
-        // every target filled (or a forced single answer) submits itself.
+        // every target filled (or a forced single answer) submits itself — the
+        // confirm chip above the clicked place is the confirmation. A card with
+        // a single variant and one required target (Royal Marriage, New
+        // Alliance, a lone Convert) plays the same way.
+        const needsTarget = v => (v.choices || []).some(c => !c.optional && c.count > 0);
         const autoOk = command === 'answerEvent' && variants.length > 0
-            && !variants.some(v => v.action || (v.choices || []).some(c => c.optional));
+            && !variants.some(v => v.action || (v.choices || []).some(c => c.optional))
+            || command === 'playCard' && variants.length === 1 && !variants[0].action
+                && needsTarget(variants[0]) && !variants[0].choices.some(c => c.optional);
         return `<form class="content-choice ${decision.kind === 'battleCasualties' ? 'battle-loss-choice' : ''}" data-content-form="${esc(command)}" data-content-id="${esc(id)}" ${decision.token == null ? '' : `data-content-decision="${esc(decision.token)}"`}${autoOk ? ' data-content-auto="1"' : ''}>
             ${shownText ? `<p class="content-instruction">${fmt(decision.text)}</p>` : ''}
             ${decision.kind === 'battleCasualties' ? '<p class="battle-loss-help">Выберите один отряд для текущего попадания. Доступные варианты учитывают обязательный порядок потерь; после подтверждения появится следующее попадание.</p>' : ''}
-            ${variants.length > 1 ? `<div class="content-variant-list" role="group" aria-label="Выберите действие">${variants.map((v, i) => `<button type="button" data-content-pick="${esc(v.id)}" aria-pressed="${i === 0}" ${disabled ? 'disabled' : ''}><strong>${variantLabel(v)}</strong></button>`).join('')}</div>` : ''}
+            ${variants.length > 1 ? `<div class="content-variant-list" role="group" aria-label="Выберите действие">${variants.map((v, i) => `<button type="button" data-content-pick="${esc(v.id)}" aria-pressed="${i === 0}" ${disabled ? 'disabled' : ''}><strong>${variantLabel(v)}</strong></button>${v.realm ? `<button type="button" class="eu-maplink variant-locate" data-map-kind="realm" data-map-id="${esc(v.realm)}" data-map-label="${esc(this._realm(v.realm, v.realm))}">${esc(this._realm(v.realm, v.realm))} · на карте</button>` : ''}`).join('')}</div>` : ''}
             ${variants.map((v, index) => `<fieldset data-content-variant="${esc(v.id)}" ${index ? 'hidden' : ''}>
                 ${variants.length === 1 && String(v.label || 'Без дополнительного действия') !== shownText ? `<legend>${fmt(v.label || 'Без дополнительного действия')}</legend>` : ''}
                 ${(v.choices || []).map(c => {
@@ -334,8 +340,8 @@ const EUContentUI = {
         };
         const deckOpts = `<option value="ADM">${esc(this._deck('ADM'))}</option><option value="DIP" selected>${esc(this._deck('DIP'))}</option><option value="MIL">${esc(this._deck('MIL'))}</option>`;
         const relHelp = { royalMarriage: 'act.marriage', alliance: 'act.alliance', forgeAlliance: 'act.forgeAlliance' };
-        const form = (action, label, rows, extra = '') => `<form data-relation-action="${action}"><h4>${label} ${this._help(relHelp[action] || '')}</h4>
-            <label>Держава<select data-relation-realm required ${rows.length ? '' : 'disabled'}>${rows.length ? '<option value="">Выберите…</option>' : '<option value="">Нет доступных целей</option>'}${rows.map(r => `<option value="${esc(r.id)}" ${r.combined ? 'data-combined="true"' : ''}>${esc(r.name)}</option>`).join('')}</select></label>
+        const form = (action, label, rows, extra = '') => `<form data-relation-action="${action}" data-content-form="relations" data-content-id="${action}"><h4>${label} ${this._help(relHelp[action] || '')}</h4>
+            <label>Держава<select data-relation-realm data-content-target="realm" required ${rows.length ? '' : 'disabled'}>${rows.length ? '<option value="">Выберите…</option>' : '<option value="">Нет доступных целей</option>'}${rows.map(r => `<option value="${esc(r.id)}" data-map-realm="${esc(r.id)}" ${r.combined ? 'data-combined="true"' : ''}>${esc(r.name)}</option>`).join('')}</select></label>
             ${extra}<button type="submit" ${rows.length ? '' : 'disabled'}>${action === 'forgeAlliance' ? 'Заключить союз' : 'Предложить соглашение'}</button></form>`;
         return `<section class="content-relations"><h3>Брак и союзы ${this._help('act.diplo')}</h3>
             ${form('royalMarriage', `Брак с державой · ${this._chip('dip', 1)}`, opts.marriage.map(id => ({ id, name: name(id), combined: opts.combined.includes(id) })),
@@ -391,8 +397,8 @@ const EUContentUI = {
         };
         const blocked = blockedText[d.blocked] || 'Сделка сейчас недоступна.';
         return `<details class="diplomatic-transactions" ${parties.length ? 'open' : ''}><summary>Деньги и провинции · сделка с игроком ${this._help('act.deals')}</summary>
-            ${!parties.length ? `<small>${esc(blocked)}</small>` : `<form data-diplomatic-deal>
-            <label>Другая держава<select data-deal-realm required><option value="">Выберите…</option>${parties.map(p => `<option value="${esc(p.id)}"${partnerId === p.id ? ' selected' : ''}>${esc(this._realm(p.id, p.name))}</option>`).join('')}</select></label>
+            ${!parties.length ? `<small>${esc(blocked)}</small>` : `<form data-diplomatic-deal data-content-form="deal" data-content-id="deal">
+            <label>Другая держава<select data-deal-realm data-content-target="realm" required><option value="">Выберите…</option>${parties.map(p => `<option value="${esc(p.id)}" data-map-realm="${esc(p.id)}"${partnerId === p.id ? ' selected' : ''}>${esc(this._realm(p.id, p.name))}</option>`).join('')}</select></label>
             ${parties.map(p => `<fieldset data-deal-party="${esc(p.id)}"${partnerId === p.id ? '' : ' hidden disabled'}><legend>${esc(this._realm(p.id, p.name))}</legend>
                 <label>Транзакция<select data-deal-mode><option value="support">Денежная помощь</option>${p.peace ? `<option value="provinces" ${p.provinces.length ? '' : 'disabled'}>Купить / продать провинции${p.provinces.length ? '' : ' · нет доступных'}</option>` : ''}</select></label>
                 <div data-deal-section="support"><label>Направление<select data-deal-direction>
@@ -587,7 +593,10 @@ const EUContentUI = {
             card: button.closest('[data-trade-card]').dataset.tradeCard, node: button.dataset.tradePay }));
         for (const button of root.querySelectorAll('[data-confirm-event-draft]')) button.addEventListener('click', () => send({ t: 'confirmEventDraft' }));
         for (const button of root.querySelectorAll('[data-discard-event-draft]')) button.addEventListener('click', () => send({ t: 'discardEventDraft' }));
-        for (const form of root.querySelectorAll('[data-content-form]')) {
+        // Relation and deal forms carry their own submit handlers above; their
+        // data-content-form markers exist only so the 3D map can light up the
+        // candidate Realms and fill the picked one.
+        for (const form of root.querySelectorAll('[data-content-form]:not([data-relation-action]):not([data-diplomatic-deal])')) {
             const submitForm = () => {
                 const reward = form.querySelector('[data-content-reward]').value, targets = {};
                 for (const input of form.querySelectorAll('[data-content-target]')) {

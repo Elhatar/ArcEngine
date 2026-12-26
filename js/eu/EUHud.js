@@ -2306,6 +2306,7 @@ const EUHud = {
         this._dialogRealmCard = id;
         this._els.dialogBody.innerHTML = html;
         if (typeof EUContentUI !== 'undefined') EUContentUI.bind(this._els.dialogBody, cmd => { if (this._onContent) this._onContent(cmd); });
+        if (this._onDomSync) this._onDomSync();
         if (this._els.dialog.classList && this._els.dialog.classList.remove) this._els.dialog.classList.remove('mission-tree-wide');
         if (!this._els.dialog.open) this._els.dialog.showModal();
         return true;
@@ -2426,6 +2427,7 @@ const EUHud = {
         this._dialogKind = 'deal'; this._dealPartner = partner || null;
         this._els.dialogBody.innerHTML = this._dealWindowHtml(view);
         if (typeof EUContentUI !== 'undefined') EUContentUI.bind(this._els.dialogBody, cmd => { if (this._onContent) this._onContent(cmd); });
+        if (this._onDomSync) this._onDomSync();
         if (this._els.dialog.classList && this._els.dialog.classList.remove) this._els.dialog.classList.remove('mission-tree-wide');
         if (!this._els.dialog.open) this._els.dialog.showModal();
         return true;
@@ -2453,6 +2455,7 @@ const EUHud = {
             body.innerHTML = html;
             if (typeof EUContentUI !== 'undefined') EUContentUI.bind(body, cmd => { if (this._onContent) this._onContent(cmd); });
             if (pos && pos.i >= 0) { const el = body.querySelectorAll('input,select')[pos.i]; if (el && el.focus) el.focus({ preventScroll: true }); }
+            if (this._onDomSync) this._onDomSync();
         }
     },
     /** The Missions hand as its own centre-screen window (the top-bar Миссии button). */
@@ -2463,6 +2466,7 @@ const EUHud = {
         this._dialogKind = 'missions';
         this._els.dialogBody.innerHTML = this._missionsWindowHtml(view);
         EUContentUI.bind(this._els.dialogBody, cmd => { if (this._onContent) this._onContent(cmd); });
+        if (this._onDomSync) this._onDomSync();
         if (this._els.dialog.classList && this._els.dialog.classList.remove) this._els.dialog.classList.remove('mission-tree-wide');
         if (!this._els.dialog.open) this._els.dialog.showModal();
         return true;
@@ -2489,6 +2493,7 @@ const EUHud = {
             body.innerHTML = html;
             if (typeof EUContentUI !== 'undefined') EUContentUI.bind(body, cmd => { if (this._onContent) this._onContent(cmd); });
             if (pos >= 0) { const el = body.querySelectorAll('input,select')[pos]; if (el && el.focus) el.focus({ preventScroll: true }); }
+            if (this._onDomSync) this._onDomSync();
         }
     },
     /** The state-religion change, as its own window off the Religion card. */
@@ -2520,7 +2525,7 @@ const EUHud = {
         const body = this._els.dialogBody;
         if (!body || !body.querySelector || !body.querySelector(`[data-realm-dialog="${id}"]`)) { this._dialogRealmCard = null; return; }
         const html = this._realmCardHtml(id);
-        if (html && html !== body.innerHTML) { body.innerHTML = html; if (typeof EUContentUI !== 'undefined') EUContentUI.bind(body, cmd => { if (this._onContent) this._onContent(cmd); }); }
+        if (html && html !== body.innerHTML) { body.innerHTML = html; if (typeof EUContentUI !== 'undefined') EUContentUI.bind(body, cmd => { if (this._onContent) this._onContent(cmd); }); if (this._onDomSync) this._onDomSync(); }
     },
     /** The quick realm tools under the top rail: one live figure per card and a
      *  dot when an action there is affordable right now. */
@@ -2988,6 +2993,7 @@ const EUHud = {
         `;
         if (html !== this._realmKey) { this._realmKey = html; el.innerHTML = html; this._refreshRealmDialog(); }
         this._refreshDealDialog();
+        if (this._onDomSync) this._onDomSync();
     },
 
     setHand(cards) {
@@ -3158,6 +3164,7 @@ const EUHud = {
             ${usesHtml}${charBlockHtml}${secondaryHtml}
             <div class="detail-actions">${kind === 'hand' ? !card.paid ? `<button class="primary" data-card-keep="true" data-instance="${P.esc(id)}" ${keepAllowed ? '' : 'disabled'}>Оставить · ${P.mpChip('ducats', this._keepCost)}</button><button data-card-keep="false" data-instance="${P.esc(id)}" ${canKeep ? '' : 'disabled'}>Сбросить</button>${appointBtn}` : cleanup && !card.canPlay ? `<button data-card-discard="${P.esc(id)}">Сбросить карту</button>` : `${card.canPlay ? (card.group === 'MIL-10' || card.id?.startsWith('MIL-10-') ? `<button class="primary" data-card-recruit="${P.esc(id)}">Сыграть карту · Набор войск</button>` : card.play && typeof EUContentUI !== 'undefined' ? EUContentUI.form(card.play, 'playCard', card.instance) : `<button class="primary" data-card-play="${P.esc(id)}">Сыграть карту${cardCostHtml ? ' ' + cardCostHtml : ''}</button>`) : card.type === 'Battle Action' && card.group !== 'MIL-10' && !card.id?.startsWith('MIL-10-') ? `<span class="muted">${P.esc(L('hand.battleOnly'))}</span>` : '<span class="muted">Карта оплачена. Сейчас её нельзя сыграть.</span>'}${appointBtn}` : evActionsHtml}</div><small class="source-note">${P._isRu && !P._isRu() ? 'Hold cursor for 0.5s on an icon or underlined term for rules help. Click a realm or area name to locate it on the map.' : 'Удерживайте курсор 0,5 сек. на значке или подчёркнутом термине для справки. Нажмите на название страны или области, чтобы показать на карте.'}</small></div></div>`;
         if (typeof EUContentUI !== 'undefined') EUContentUI.bind(this._els.dialogBody, command => { if (this._onContent) this._onContent(command); });
+        if (this._onDomSync) this._onDomSync();
         if (!this._els.dialog.open) this._els.dialog.showModal();
     },
     closeDialog() {
@@ -3781,6 +3788,10 @@ const EUHud = {
     setMapTargetFields(keys = []) {
         const wanted = new Set(keys || []);
         for (const select of this.root.querySelectorAll('[data-content-target],select[data-action-value]')) {
+            // Relation and deal forms keep their realm lists visible: one map
+            // click cannot say WHICH of their three actions was meant, so the
+            // list stays as the disambiguator while the map still fills it.
+            if (select.closest('[data-relation-action], [data-diplomatic-deal]')) continue;
             const key = select.dataset.contentTarget || select.closest('[data-action-field]')?.dataset.actionField;
             const wrap = select.closest('.content-targets') || select.closest('[data-action-field]');
             if (wrap) {

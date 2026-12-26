@@ -1775,6 +1775,10 @@ button.danger-btn .eu-tok-mil { background: #280d0af2; border-color: #f09585cc; 
 .content-variant-list { display: grid; gap: 6px; }
 .content-choice .content-variant-list button { justify-content: flex-start; text-align: left; border-color: #81948770; }
 .content-choice .content-variant-list button[aria-pressed="true"] { background: #3a5145; border-color: #e0c884; box-shadow: inset 3px 0 #e0c884; }
+/* The small «Realm · на карте» chip beside a realm-keyed variant: it locates
+   the Realm on the 3D map and opens its dossier without selecting the variant. */
+.content-variant-list .variant-locate { justify-content: flex-start; text-align: left; font-size: 11px; padding: 3px 10px; border-style: dashed; color: #d9c78f; background: #1c2b26; cursor: pointer; }
+.content-variant-list .variant-locate:hover { border-color: #e0c884; color: #f2dfae; }
 .content-choice fieldset { border: 0; padding: 0; }
 .content-choice legend { padding: 0; font-weight: 700; }
 .detail-actions .content-choice { flex: 1 1 100%; min-width: 0; }

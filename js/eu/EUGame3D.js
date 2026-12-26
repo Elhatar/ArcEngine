@@ -222,6 +222,10 @@ const EUGame3D = {
             : { t: 'keepCard', instance: card.instance, keep: card.keep }));
         hud.onEvent(event => this._order({ t: 'takeEvent', ...event, option: event.option || undefined }));
         if (hud.onContent) hud.onContent(command => this._order(command));
+        // Card dialogs, the realm window and the deal window render outside
+        // applyView; after each of them the map must re-learn which realms,
+        // areas and cities answer the open forms.
+        hud._onDomSync = () => this._syncGenericMapTargets(this._liveView || this.view || {});
         world.onSelect(meta => this.select(meta));
         if (world.onHover && hud.showHover) world.onHover((p, point, row) => hud.showHover(p, point, row));
         hud.onHoverDismiss = () => world._hover(null, null);

@@ -333,3 +333,37 @@ test('rejection toasts always carry the server\'s reason, resource shortage incl
     c.client.callbacks.onReject({message:'сейчас не ваш ход'});
     assert.equal(c.calls.toasts.at(-1),'сейчас не ваш ход');
 });
+
+// --- Realm targets answer on the 3D map, not through walls of buttons -------
+const ContentUI = require('../js/eu/EUContentUI.js');
+
+test('a single-target card (DIP-04 style) is one map-picked variant that auto-submits', () => {
+    const decision = { kind: 'play', variants: [{ id: 'relation', label: 'Royal Marriage',
+        choices: [{ key: 'realm', label: 'Держава', count: 1, options: ['france', 'castile'] }] }] };
+    const html = ContentUI.form(decision, 'playCard', 'inst-1');
+    assert.ok(html.includes('data-content-auto="1"'), 'map pick submits itself');
+    assert.ok(!html.includes('type="submit"'), 'no extra button for an auto form');
+    assert.ok(html.includes('data-map-realm="france"'), 'realm options carry map ids');
+    assert.ok(html.includes('data-content-target="realm"'), 'the target select is map-wired');
+    assert.ok(html.includes('<option value="relation"'), 'the lone variant is the reward');
+});
+
+test('realm-keyed variants keep a locate chip that flies to the Realm on the 3D map', () => {
+    const decision = { kind: 'play', variants: [
+        { id: 'france', realm: 'france', label: 'Идея соседа · Франция', choices: [{ key: 'idea', label: 'Идея', count: 1, options: ['x'] }] },
+        { id: 'castile', realm: 'castile', label: 'Идея соседа · Кастилия', choices: [{ key: 'idea', label: 'Идея', count: 1, options: ['y'] }] }] };
+    const html = ContentUI.form(decision, 'playCard', 'inst-2');
+    assert.ok(html.includes('variant-locate'), 'the locate chip renders');
+    assert.ok(html.includes('data-map-kind="realm" data-map-id="france"'), 'the chip names the Realm');
+    assert.ok(html.includes('data-content-pick="france"'), 'the pick button still selects the variant');
+});
+
+test('diplomacy relations and deals expose their realm targets to the 3D map', () => {
+    const view = { you: { seat: 0 }, mats: { 0: { id: 'england', name: 'England' } },
+        diplo: { options: { marriage: ['france', 'castile'], alliance: ['france'], combined: ['france'], forge: [] } } };
+    const html = ContentUI.relationForms(view);
+    assert.ok(html.includes('data-content-form="relations"'), 'the relations form joins the map scanner');
+    assert.ok(html.includes('data-content-target="realm"'), 'the realm select is a map target');
+    assert.ok(html.includes('data-map-realm="france"'), 'candidates carry map ids');
+    assert.ok(html.includes('data-combined="true"'), 'the combined flag survives');
+});
