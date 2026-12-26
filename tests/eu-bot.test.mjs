@@ -540,6 +540,17 @@ test('Боты: вкладка «Боты» рисует стол, сложно�
     assert.equal(host.rows[0].level, 'Very Hard');
     assert.equal(host.rows[0].left, host.rows[0].power - host.rows[0].spent);
     assert.equal(P.View.build(state, 3).bots.rows[0].mine, false);
+    // Planning is paid only for the bot whose Turn is on the table: computing
+    // every bot's chart on every view kept each command waiting ~300 ms on a
+    // late-Age table. Idle rows read the dash, their chart page stays.
+    state.turn.phase = 'draw';
+    assert.equal(P.View.build(state, 0).bots.rows[0].next, null, 'в фазе карт планы не считаются');
+    state.turn.phase = 'action';
+    state.turn.seat = 2;
+    assert.ok(P.View.build(state, 0).bots.rows[0].next, 'план текущего бота считается');
+    state.bots[1] = { realm: 'france', level: 'Hard' };
+    const two = P.View.build(state, 0).bots.rows;
+    assert.equal(two.find(r => r.seat === 1).next, null, 'план не текущего бота не считается');
 });
 
 // --- V28: the Military chart (p. 10) and the printed Siege/Defend -----------

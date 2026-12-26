@@ -382,11 +382,19 @@ const EUView = {
                     const book = (state.bots || {})[key] || {};
                     const sheet = mat ? EUBot.sheet(state, mat) : null;
                     let plan = null;
+                    // Planning a bot's next step costs tens of milliseconds in a
+                    // late Age, and the panel only reads it while THAT bot's Turn
+                    // is on the table: computing it for every bot on every view
+                    // kept every command waiting ~300 ms on a full Age IV table.
+                    // The chart cursor (chart/chartPage) still shows for all rows.
+                    const plansStep = state.phase === 'play' && state.turn.phase === 'action'
+                        && !!(state.mats[state.turn.seat] && state.mats[state.turn.seat].bot)
+                        && Number(state.turn.seat) === Number(key);
                     // Chart planners advance their cursors when preparing a
                     // command. Rendering a preview must never advance the real
                     // Turn (or its RNG), regardless of how many clients refresh.
                     // No planner reads the journal: do not clone its growing tail.
-                    try { plan = mat && mat.bot ? EUBot.move(EUState.clone({ ...state, log: [] }), key) : null; } catch { plan = null; }
+                    try { plan = plansStep ? EUBot.move(EUState.clone({ ...state, log: [] }), key) : null; } catch { plan = null; }
                     return {
                         seat: key,
                         realm: book.realm || (mat && mat.id) || null,
