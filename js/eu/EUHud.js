@@ -4185,8 +4185,9 @@ const EUHud = {
             this.root.querySelector('[data-prompt-note]').textContent = 'Выберите свой флот, затем подсвеченное море или порт. Esc — отмена.';
         }
     },
-    toast(message) {
-        this._els.toast.textContent = message; this._els.toast.classList.add('show'); clearTimeout(this._toastTimer);
+    toast(message, bottom = false) {
+        this._els.toast.textContent = message; this._els.toast.classList.toggle('is-bottom', !!bottom);
+        this._els.toast.classList.add('show'); clearTimeout(this._toastTimer);
         this._toastTimer = setTimeout(() => this._els.toast.classList.remove('show'), 3500);
     },
 

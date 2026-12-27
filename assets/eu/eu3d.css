@@ -2032,3 +2032,4 @@ button.danger-btn .eu-tok-mil { background: #280d0af2; border-color: #f09585cc; 
     .realm-row b { font-size: 15px; }
     .action-group button { font-size: 13px; }
 }
+#eu-hud #eu-toast.is-bottom { top: auto; bottom: 25px; }

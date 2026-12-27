@@ -1007,6 +1007,15 @@ const EUGame3D = {
             if (n <= (this._feedSeen.get(seq) || 0) || !interesting.has(row.kind)) continue;
             if (this.hud?._isNestedBotPass?.(row, index, log)) continue;
             const d = row.data || {};
+            // A bot's naval trade: tell each human who earned income from it, once, at the bottom.
+            if (row.kind === 'bot' && d.action === 'NavalTrade' && Array.isArray(d.notices)) {
+                const me = Number.isInteger(view.you?.seat) ? view.you.seat : this.playerSeat;
+                for (const notice of d.notices) {
+                    if (notice.seat !== me || !this.hud?.toast) continue;
+                    const k = notice.ducats, word = k % 10 === 1 && k % 100 !== 11 ? 'дукат' : (k % 10 >= 2 && k % 10 <= 4 && (k % 100 < 12 || k % 100 > 14)) ? 'дуката' : 'дукатов';
+                    this.hud.toast(`${notice.bot ? 'Бот «' + notice.bot + '»' : 'Бот'} сыграл торговлю на узле «${notice.node}», вы получили ${k} ${word}.`, true);
+                }
+            }
             // The action phase is already visible in the phase bar; do not
             // announce its start in the activity feed.
             if (row.kind === 'phase' && d.phase === 'action') continue;

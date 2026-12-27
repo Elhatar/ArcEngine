@@ -15113,10 +15113,12 @@ function beginBotNavalTrade(state, seat) {
             const k = mine.ducats, word = k % 10 === 1 && k % 100 !== 11 ? 'дукат' : (k % 10 >= 2 && k % 10 <= 4 && (k % 100 < 12 || k % 100 > 14)) ? 'дуката' : 'дукатов';
             return `${n.name} · +${k} ${word}`;
         };
-        tasks.push({ op: 'each', who: mat.id, steps: [{ op: 'choice', label: 'Торговля бота: получить доход от одного узла или отказаться?', choices: [
-            ...nodes.map(n => ({ id: n.id, label: gainLabel(n), steps: [{ op: 'botTradePick', node: n.id }] })),
-            { id: 'no', label: 'Не получать доход', steps: [] },
-        ] }] });
+        // Income is always taken: with one eligible node there is nothing to
+        // decide; with several, the human only chooses which node pays.
+        const pick = nodes.length === 1
+            ? [{ op: 'botTradePick', node: nodes[0].id }]
+            : [{ op: 'choice', label: 'Торговля бота: выберите узел, с которого получить доход', choices: nodes.map(n => ({ id: n.id, label: gainLabel(n), steps: [{ op: 'botTradePick', node: n.id }] })) }];
+        tasks.push({ op: 'each', who: mat.id, steps: pick });
     }
     // The card is public, but each human owns their decision, including after Pass.
     state.contentEvent = { version: EURulesData.EVENT.SCRIPT_VERSION, id: 'BOT-TRADE:' + (++state.tradeSeq), title: 'Торговля бота · ' + card.good,
@@ -15171,9 +15173,15 @@ function finishBotNavalTrade(state) {
     addPrestige(state.mats[p.actor], prestige);
     state.tradeDeck.discard.push(card.id);
     const gold = tradeGoldResults(state, p.id);
+    // One short notice per human who earned income: which bot traded, where, and how much.
+    const nodeName = id => scriptCardNodes(card).find(n => n.id === id)?.name || id;
+    const notices = paid.filter(r => r.ducats > 0).map(r => {
+        const bot = (p.botTrade.payments || []).find(x => x.node === r.node);
+        return { seat: r.seat, node: nodeName(r.node), ducats: r.ducats, bot: bot ? realmTitle(state.mats[bot.seat]?.id) : '' };
+    });
     state.contentEvent = null;
     return { ok: true, log: { kind: 'bot', data: { action: 'NavalTrade', card: card.id,
-        power: p.botTrade.payments, paid, ties: p.botTrade.settlement.ties || [], gold: gold.length ? gold : null, prestige, next: p.actor } } };
+        power: p.botTrade.payments, paid, notices, ties: p.botTrade.settlement.ties || [], gold: gold.length ? gold : null, prestige, next: p.actor } } };
 }
 
 /**
