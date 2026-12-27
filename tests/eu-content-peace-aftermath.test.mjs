@@ -244,12 +244,14 @@ for (const source of ['peace', 'election', 'alliedReturn']) test('saved ' + sour
     finishChoices(P); assert.ok(at(P, 1, 'AUSTRIA') || at(P, 1, 'SAXONY'));
 });
 
-test('unreachable Friendly land blocks D with a visible reason, not invented relocation or a silent phase bypass', () => {
-    const P = table(); army(P, 0); P.s.adjacency = {};
+test('without any Friendly Area the Units stay in place and D still finishes', () => {
+    const P = table(), towns = P.s.mats[0].towns.map(t => t.name || t.area);
+    army(P, 0); P.s.mats[0].rebels = towns;
     const before = JSON.stringify(P.s), v = view(P);
-    assert.equal(v.peace.resolution.stage, 'aftermath'); assert.equal(v.peace.resolution.blocked, true);
-    assert.match(v.peace.resolution.why, /нет пути/); assert.equal(v.peace.canStep, false); assert.equal(JSON.stringify(P.s), before);
-    reject(P, { t: 'peaceStep' }); reject(P, { t: 'nextPhase' });
+    assert.notEqual(v.peace.resolution.stage, 'aftermath'); assert.equal(v.peace.canStep, true); assert.equal(JSON.stringify(P.s), before);
+    success(P.run({ t: 'peaceStep' })); assert.equal(P.s.contentEvent, null); assert.ok(at(P, 0, 'BOHEMIA'), 'no invented relocation');
+    while (P.s.turn.step === 'D') success(P.run({ t: 'peaceStep' }));
+    assert.equal(P.s.peace.D, true);
 });
 
 test('finished D4 is idempotent after loading and a late mandatory settlement reopens it for newly peaceful Realms', () => {

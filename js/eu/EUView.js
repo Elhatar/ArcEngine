@@ -205,7 +205,7 @@ const EUView = {
                 return {
                     available, resolution, step: inPeace ? state.turn.step || 'D' : null,
                     canPass: available && resolution.canPass,
-                    canStep: role === 'host' && hostCanStep && (!inD || !resolution.blocked), phaseCommand,
+                    canStep: role === 'host' && hostCanStep, phaseCommand,
                     stepLabel: inPeace && state.contentEvent ? 'Ожидаем решение'
                         : inPeace && !inD ? phaseCommand==='nextPhase'?'К доходу':'Шаг '+state.turn.step
                         : resolution?.stage === 'aftermath' ? 'Возврат войск после мира'

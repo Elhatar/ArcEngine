@@ -442,7 +442,7 @@ const EURules = {
                     syncPeaceResolution(state);
                     const resolution = peaceResolutionInfo(state);
                     if (state.phase === 'play' && (!state.turn.step || state.turn.step === 'D') && !state.contentEvent
-                        && !state.alliedReturnQueue?.length && !state.hreElectionQueue?.length && resolution.stage === 'aftermath' && !resolution.blocked) {
+                        && !state.alliedReturnQueue?.length && !state.hreElectionQueue?.length && resolution.stage === 'aftermath') {
                         if (result?.log) EURules.log(state, result.log, seat);
                         const { log, ...outcome } = result || {};
                         result = { ...outcome, ...beginPeaceAftermath(state) };
@@ -4105,10 +4105,7 @@ EURules.add('peaceStep', {
         if (step === 'D') {
             const fresh = !peaceResolutionSaved(state); ensurePeaceResolution(state);
             const resolution = peaceResolutionInfo(state); state.turn.step = 'D';
-            if (resolution.stage === 'aftermath') {
-                if (resolution.blocked) return { ok: false, reason: resolution.why };
-                return beginPeaceAftermath(state);
-            }
+            if (resolution.stage === 'aftermath') return beginPeaceAftermath(state);
             if (resolution.complete) {
                 returnAlliedAtPeace(state); state.peace.D = true; state.turn.step = 'E';
                 return { ok: true, log: { kind: 'peaceStep', data: { step: 'D', next: 'E', done: [] } } };
@@ -9535,22 +9532,19 @@ function peaceResolutionInfo(state) {
             }
         }
     }
-    let blocked = false;
     if (stage === 'done' && state.turn.phase === 'peace' && !saved?.aftermathDone) {
         const aftermath = peaceAftermathPlan(state);
         if (aftermath.length) {
             stage = 'aftermath'; seat = aftermath[0].seat;
-            blocked = aftermath.some(row => row.kind === 'relocate' && !row.destinations.length);
         }
     }
     const realm = state.mats[seat]?.id || null, complete = stage === 'done';
-    const why = stage === 'aftermath' ? blocked ? 'послевоенное перемещение: нет пути к дружественной области; проверьте владения и географию сохранения'
-        : 'послевоенное перемещение войск: ' + realmTitle(realm)
+    const why = stage === 'aftermath' ? 'послевоенное перемещение войск: ' + realmTitle(realm)
         : stage === 'automatic' ? 'сначала автоматический белый мир в шаге D'
         : stage === 'total' ? 'сначала полные победы игрока: ' + realmTitle(realm)
             : stage === 'surrender' || mandatory.length ? 'сначала обязательный мир после сдачи: ' + realmTitle(realm)
                 : stage === 'remaining' ? 'оставшиеся войны разрешает игрок: ' + realmTitle(realm) : '';
-    return { stage, seat, realm, order: order.slice(), index, mandatory, complete, why, blocked,
+    return { stage, seat, realm, order: order.slice(), index, mandatory, complete, why,
         canPass: stage === 'remaining' && !mandatory.length, initialized: !!saved };
 }
 EURules.peaceResolution = peaceResolutionInfo;
@@ -9691,7 +9685,10 @@ function peaceAftermathPlan(state) {
                 status ||= peaceAreaStatus(state, mat, rows);
                 if (!status.friendly.has(area) && !status.hostile.has(area)) {
                     graph ||= peaceRelocationGraph(state);
-                    out.push({ seat, realm: mat.id, kind: 'relocate', from: army.where, count, ...nearestPeaceAreas(state, area, status.friendly, graph) });
+                    const nearest = nearestPeaceAreas(state, area, status.friendly, graph);
+                    // No Friendly Area anywhere (e.g. Rebels in every own Area): D4 has no
+                    // legal destination, so the Units stay instead of blocking the Phase.
+                    if (nearest.destinations.length) out.push({ seat, realm: mat.id, kind: 'relocate', from: army.where, count, ...nearest });
                 }
             }
         }
@@ -9714,7 +9711,6 @@ function scriptPeaceRelocate(state, task) {
     // Revalidate against current control/diplomacy, not a stale client list.
     const row = peaceAftermathPlan(state).find(r => r.realm === task.who && r.from === s.from);
     if (!row) return;
-    if (row.kind === 'relocate' && !row.destinations.length) throw new Error('нет пути из ' + s.from + ' к дружественной области');
     if (row.kind === 'relocate' && !s.to && row.destinations.length > 1) {
         scriptQuestion(state, task, 'choice', row.destinations.map(to => ({ id: to,
             label: to + ' · расстояние ' + row.distance, steps: [{ ...s, to }] })));
