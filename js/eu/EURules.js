@@ -16126,6 +16126,25 @@ EURules.revealStartingEvents = function revealStartingEvents(state) {
     return row;
 };
 
+/** Is the card's A/B choice made by each named player ("All PRs … must choose") rather
+ *  than by the one who takes the card? Then taking it asks for no option. */
+function eventChoosersApart(card) {
+    const script = card.program?.script || [];
+    const mainIn = steps => (steps || []).some(s => s.op === 'choice' && s.main || mainIn(s.steps) || (s.choices || []).some(c => mainIn(c.steps)));
+    return !script.some(s => s.op === 'choice' && s.main) && mainIn(script);
+}
+/** Why the acting player may not take this option now, or null (§16.3). Tried on a
+ *  copy: the card's opening gains may pay for the option that follows them. */
+EURules.eventOptionBlocked = function eventOptionBlocked(state, id, option, seat) {
+    const card = eventById(id);
+    if (card?.program?.version !== EURulesData.EVENT.SCRIPT_VERSION || state.mats[seat]?.bot) return null;
+    const draft = EUState.clone(state), slot = (draft.eventDisplay || []).find(s => s.id === id);
+    scriptProbing = true;
+    try { scriptBegin(draft, card, slot, seat, { option, collected: beginEventAction(draft, slot, seat) }); return null; }
+    catch (e) { return String(e && e.message || e); }
+    finally { scriptProbing = false; }
+};
+
 /**
  * The row of Events on the table, read for a panel: the card as printed plus
  * the Ducats piled on it. Undealt Events stay hidden — only their count is shown,
@@ -16149,7 +16168,7 @@ EURules.eventRow = function eventRow(state) {
                 // A faction card carries the realm's coat on the panel.
                 realm: slot.faceUp ? card.realm || null : null,
                 realmName: slot.faceUp ? card.realmName || '' : '',
-                collective: slot.faceUp && card.program ? card.program.recipients : null,
+                collective: slot.faceUp && card.program ? card.program.recipients || (eventChoosersApart(card) ? 'all' : null) : null,
                 options: slot.faceUp
                     ? (card.options || []).map(o => ({ choice: o.choice, key: o.key || o.choice,
                         title: o.title, text: o.text,
@@ -16284,6 +16303,11 @@ function realmNamesOf(state) {
  *   area?:string, with?:string, refused?:string, target?:string|string[], areas?:string[],
  *   returned?:string[], realm?:string, replaced?:any, action?:string, rows?:any[], flipped?:any, landed?:any, placeOf?:any, placed?:any}|null}
  */
+/** §19.1: only a Catholic Realm that does not control Roma may gain a Cardinal. */
+function mayGainCardinal(state, mat) {
+    return romaControllingPR(state) !== mat.id
+        && (!!scenarioOf(state)?.rules?.sejm || EURulesData.CURIA.CATHOLIC.includes(String(mat.religion || '').toLowerCase()));
+}
 function applyEventStep(state, step) {
     // A printed War between two Realms (§16.3): neither side may be a seat, so it is
     // read before the mat is: the card says the War happened, and a War needs no
@@ -16477,8 +16501,7 @@ function applyEventStep(state, step) {
         const before = curia.track.filter(x => x === target.id).length
             + (curia.roma === target.id ? 1 : 0);
         const moves = [];
-        if (step.amount > 0 && (romaControllingPR(state) === target.id
-            || !scenarioOf(state)?.rules?.sejm && !EURulesData.CURIA.CATHOLIC.includes(String(target.religion || '').toLowerCase()))) {
+        if (step.amount > 0 && !mayGainCardinal(state, target)) {
             return { field: 'cardinal', who: target.id, amount: 0, before, after: before,
                 printed: step.printed, clamped: false, refused: 'кардинал недоступен для этой державы' };
         }
@@ -17406,7 +17429,15 @@ function recipientEventVariants(state, card, mat) {
             label: `Заплатить ${2 * i} ADM, потерять ${count - i} стабильности`,
             steps: v.steps.concat([{ op: 'pay', field: 'adm', amount: 2 * i }, { op: 'gain', field: 'stability', amount: -(count - i) }]) }));
     }).filter(v => !active || !card.program.actorMust || v.id === card.program.actorMust)
-        .map(v => ({ ...v, steps: contentSteps(state, mat, v.steps.concat(card.program.afterEach || [])) }));
+        .map(v => ({ ...v, steps: contentSteps(state, mat, v.steps.concat(card.program.afterEach || [])) }))
+        // §16.3: "if one of the options requires you to pay a cost that you are
+        // unable to pay … you must pick the other option" — it is not offered.
+        .filter((v, i, all) => mat.bot || legacyPayable(mat, v) || !all.some(x => legacyPayable(mat, x)));
+}
+function legacyPayable(mat, variant) {
+    const costs = {};
+    for (const s of variant.steps) if (s.op === 'pay' && !s.forced) costs[s.field] = (costs[s.field] || 0) + s.amount;
+    return Object.entries(costs).every(([k, n]) => ((['adm', 'dip', 'mil'].includes(k) ? mat.monarch[k] : mat[k]) || 0) >= n);
 }
 
 // ---------------------------------------------------------------------------
@@ -17948,7 +17979,10 @@ function drainOr15Offers(state, task) {
     }
 }
 function scriptQueue(state, steps, task, who = task.who, scope = task.scope) {
-    const p = state.contentEvent, list = steps.filter(Boolean).map(step => ({ step, who, scope }));
+    // `block` ties the steps of one printed sentence together: when its price cannot
+    // be paid, exactly those steps are dropped and the rest of the card goes on.
+    const p = state.contentEvent, block = p.blockSeq = (p.blockSeq || 0) + 1;
+    const list = steps.filter(Boolean).map(step => ({ step, who, scope, block }));
     p.tasks.splice(p.queueAt || 0, 0, ...list); p.queueAt = (p.queueAt || 0) + list.length;
 }
 function scriptRecipients(state, task, raw) {
@@ -18006,13 +18040,25 @@ function scriptChoiceLegal(state, task, choice) {
         if (typeof first.idea === 'string' && hasContentIdea(mat || {}, first.idea)) return false;
         if (!scriptResearchChoices(state, task, first).length) return false;
     }
-    const costs = {};
-    for (const step of choice.steps || []) {
-        if (step.op === 'pay') for (const [field, value] of Object.entries(step.values)) costs[field] = (costs[field] || 0) + scriptMetric(state, task, value);
-        else if (step.op === 'research' && !scriptResearchChoices(state, task, step).length) return false;
-        else if (!['pay', 'research'].includes(step.op)) break;
-    }
-    return scriptCanPay(state, task, costs);
+    const mat = matOf(state, task.who), costs = {};
+    // Walks the price in front of an option, also when it stands behind the option's
+    // own condition ("If …, pay …") or names the chooser's Realm.
+    const legal = steps => {
+        for (const step of steps || []) {
+            if (step.op === 'pay') for (const [field, value] of Object.entries(step.values)) costs[field] = (costs[field] || 0) + scriptMetric(state, task, value);
+            else if (step.op === 'research') { if (!scriptResearchChoices(state, task, step).length) return false; }
+            else if (step.op === 'exhaust' && choice.id === 'yes' && mat && !mat.bot) {
+                if ((mat.manpowerAvailable || 0) < scriptMetric(state, task, step.amount)) return false;
+            } else if (mat && !mat.bot && step.op === 'if') return !scriptCondition(state, task, step.condition) || legal(step.steps);
+            else if (mat && !mat.bot && step.op === 'each' && step.who === 'realm' && scriptRealm(state, 'realm', task) === task.who) return legal(step.steps);
+            // A Cardinal is no gain for a Realm that may not hold one.
+            else if (mat && !mat.bot && step.op === 'gain' && Object.keys(step.values || {}).join() === 'cardinal'
+                && scriptMetric(state, task, step.values.cardinal) > 0) return mayGainCardinal(state, mat);
+            else break;
+        }
+        return true;
+    };
+    return legal(choice.steps) && scriptCanPay(state, task, costs);
 }
 function scriptQuestion(state, task, kind, choices, extra = {}) {
     const p = state.contentEvent;
@@ -18038,7 +18084,9 @@ function scriptApplyGain(state, task, values) {
             scriptQueue(state, [{ op: 'legacy', steps }], task);
         } else {
             const result = applyContentPlan(state, mat, [{ op: 'gain', field, amount }]);
-            if (!result.ok) throw new Error(result.reason);
+            // §16.3: "Ignore any effects whose conditions are not met" — no Emperor at
+            // the table or no right to a Cardinal cancels that effect, not the Event.
+            if (!result.ok && !['authority', 'cardinal'].includes(field)) throw new Error(result.reason);
         }
     }
 }
@@ -18301,6 +18349,8 @@ function scriptForcedAnswer(state, q0) {
         if (!q.repeated) {
             if (q.count !== q.choices.length) return null;
             pick = q.choices.map(c => c.id);
+        } else if (q.choices.length === 1) {
+            pick = Array(Math.min(q.count, q.choices[0].limit ?? q.count)).fill(q.choices[0].id);
         } else {
             // One saturated answer: every row states how much it takes and all of
             // it is taken (Influence placement fills every free slot).
@@ -18329,6 +18379,30 @@ function scriptForcedAnswer(state, q0) {
     return null;
 }
 
+let scriptProbing = false;
+/** A question whose every answer leaves the table in the same state (no eligible
+ * target for either effect, an offer that can do nothing) is not a decision either:
+ * each answer is tried on a copy, and when all copies agree the first one is taken. */
+function scriptIdleChoice(state, q) {
+    const p = state.contentEvent;
+    if (scriptProbing || q.kind !== 'choice' || q.choices.length < 2 || p.source && p.source !== 'event') return null;
+    const seen = new Set();
+    let answer = null;
+    scriptProbing = true;
+    try {
+        for (const c of q.choices) {
+            const draft = EUState.clone(state), cmd = { decision: q.token, reward: c.id };
+            try { scriptAnswer(draft, cmd); } catch (_) { return null; }
+            if (draft.contentEvent) { delete draft.contentEvent.option; delete draft.contentEvent.blockSeq; delete draft.contentEvent.scopeSeq; }
+            const { log, seq, ...rest } = draft;
+            seen.add(JSON.stringify(rest, (key, v) => key === 'token' || key === 'qseq' || key === 'block' ? undefined : v));
+            if (seen.size > 1) return null;
+            if (!answer || c.id === 'no') answer = cmd;
+        }
+    } finally { scriptProbing = false; }
+    return answer;
+}
+
 const SCRIPT_SELECTOR_OPS = ['select', 'unrest', 'claim', 'removeClaim', 'influence', 'develop', 'faith', 'rebels', 'relation', 'province', 'succession', 'expand', 'dnpr', 'war', 'removeHoldings', 'crusade', 'truce', 'endAlliance', 'cb', 'removeTruce', 'removeOpponentTokens', 'removeInfluenceOf'];
 function scriptRun(state) {
     let iterations = 0;
@@ -18346,6 +18420,8 @@ function scriptRun(state) {
                 // every field is already decided for them.
                 const forced = scriptForcedAnswer(state, p.question);
                 if (forced) { scriptAnswer(state, forced, true); continue; }
+                const idle = scriptIdleChoice(state, p.question);
+                if (idle) { scriptAnswer(state, idle, true); continue; }
                 return { ok: true, log: { kind: 'eventPending', data: { event: p.id, seat: p.question.seat } } };
             }
             scriptAnswer(state, scriptBotDecision(state, p.question), true);
@@ -18360,7 +18436,10 @@ function scriptRun(state) {
         if (s.op === 'each') {
             const ids = scriptRecipients(state, task, s.who);
             const group = p.scopeSeq = (p.scopeSeq || 0) + 1;
-            p.tasks.unshift(...ids.flatMap((who, i) => s.steps.map(step => ({ step, who, scope: task.scope + '/' + group + '-' + i }))));
+            p.tasks.unshift(...ids.flatMap((who, i) => {
+                const block = p.blockSeq = (p.blockSeq || 0) + 1;
+                return s.steps.map(step => ({ step, who, scope: task.scope + '/' + group + '-' + i, block }));
+            }));
             continue;
         }
         if (s.op === 'if') {
@@ -18383,13 +18462,16 @@ function scriptRun(state) {
                     choices = choices.map(c => c.id === 'A' ? wrapped : c);
                 }
             }
-            if (!choices.length) continue;
+            // "All other PRs must choose": the player who took the card answers only for
+            // their own Realm, never for the first Realm in the queue.
+            if (s.main && p.initialOption && task.who !== state.mats[p.actor]?.id && matOf(state, task.who)) p.initialOption = null;
+            if (!choices.length) { if (s.main) p.initialOption = null; continue; }
             if (!mat && choices.some(c => c.id === 'yes')) { scriptQueue(state, choices.find(c => c.id === 'yes').steps, task); continue; }
             if (s.main && p.initialOption) {
                 // A misprinted card (134-1) keys its second option 'A2'; the script branches by position.
                 const keys = (eventById(p.id)?.options || []).map(o => o.key);
                 const chosen = choices.find(c => c.id === p.initialOption) || (keys.includes(p.initialOption) && choices[keys.indexOf(p.initialOption)]) || null;
-                if (!chosen) { if (mat?.bot) { p.option = p.initialOption; p.initialOption = null; continue; } throw new Error('выбранный вариант события недоступен'); }
+                if (!chosen) { if (mat?.bot) { p.option = p.initialOption; p.initialOption = null; continue; } throw new Error('этот вариант сейчас нельзя выполнить: выберите другой (§16.3)'); }
                 p.initialOption = null; p.option = chosen.id; scriptQueue(state, chosen.steps, task); continue;
             }
             scriptQuestion(state, task, 'choice', choices); continue;
@@ -18402,6 +18484,7 @@ function scriptRun(state) {
                 while (p.tasks.length && p.tasks[0].who === task.who && p.tasks[0].scope === task.scope) p.tasks.shift();
                 continue;
             }
+            if (mat && !mat.bot && !scriptCanPay(state, task, s.values)) { scriptUnpaid(state, task); continue; }
             scriptPay(state, task, s.values); continue;
         }
         if (s.op === 'legacy') {
@@ -18611,7 +18694,8 @@ function scriptView(state, seat) {
         label: c.label || (q.task.step.main ? (card.options.find(o => o.key === c.id)?.text || c.id) : c.id === 'yes' ? 'Выполнить' : c.id === 'no' ? 'Отказаться' : scriptChoiceLabel(c.steps)), choices: [] }))
         : q.kind === 'targets' ? [{ id: 'resolve', label: q.task.step.op === 'returnAlliedUnits' ? 'Вернуть союзные отряды' : q.task.step.op === 'peaceLostClaims' ? 'Послевоенные претензии' : short || text,
             choices: [{ key: 'pick', label: q.task.step.op === 'returnAlliedUnits' ? 'Отряды к возврату: ' + q.count : q.task.step.op === 'peaceLostClaims' ? 'Области: до ' + q.count : short ? 'Выберите: ' + q.count : (goal || label),
-            count: q.count, repeated: q.repeated, optional: q.optional, minimum: q.minimum || 0, options: q.choices.map(c => c.id), labels: Object.fromEntries(q.choices.map(c => [c.id, c.label])), ...((goal || scriptTargetGoal(q.task.step, q.count, short, q)) ? { goal: goal || scriptTargetGoal(q.task.step, q.count, short, q) } : {}) }] }]
+            count: q.count, repeated: q.repeated, optional: q.optional, minimum: q.minimum || 0, options: q.choices.map(c => c.id), labels: Object.fromEntries(q.choices.map(c => [c.id, c.label])),
+            ...(q.repeated && q.choices.some(c => c.limit != null) ? { limits: Object.fromEntries(q.choices.filter(c => c.limit != null).map(c => [c.id, c.limit])) } : {}), ...((goal || scriptTargetGoal(q.task.step, q.count, short, q)) ? { goal: goal || scriptTargetGoal(q.task.step, q.count, short, q) } : {}) }] }]
             : q.kind === 'legacy' ? [{ id: 'resolve', label, choices: q.targets }]
                 : scriptSpecialView(state, q);
     const group = String(q.task?.scope || '').match(/^(.*\/\d+)-\d+$/)?.[1];
@@ -19535,6 +19619,22 @@ function scriptPay(state, task, values) {
     if (!scriptCanPay(state, task, values)) throw new Error('не хватает ресурсов для выбранного эффекта');
     if (mat.bot) { mat.botSpent = (mat.botSpent || 0) + scriptBotPrice(state, task, values); return; }
     for (const [key, amount] of Object.entries(values || {})) (['adm', 'dip', 'mil'].includes(key) ? mat.monarch : mat)[key] -= scriptMetric(state, task, amount);
+}
+/** A printed price the player cannot cover must never stop the table. An order that
+ * opens the card ("Pay 1 [Administrative Power].") takes what there is; "pay X to do
+ * Y" without X leaves Y undone, and the rest of the card is still resolved. */
+function scriptUnpaid(state, task) {
+    const p = state.contentEvent, mat = matOf(state, task.who);
+    if (!task.block) {
+        for (const [key, amount] of Object.entries(task.step.values || {})) {
+            const purse = ['adm', 'dip', 'mil'].includes(key) ? mat.monarch : mat;
+            purse[key] = Math.max(0, (purse[key] || 0) - scriptMetric(state, task, amount));
+        }
+        return;
+    }
+    let end = 0;
+    while (p.tasks[end] && p.tasks[end].block === task.block) end++;
+    p.tasks.unshift(...p.tasks.splice(0, end).filter(t => TEAM_RULER_OPS.has(t.step.op)));
 }
 function scriptBotPrice(state, task, values) {
     return Object.entries(values || {}).reduce((n, [k, raw]) => { const amount = scriptMetric(state, task, raw);
@@ -22089,7 +22189,8 @@ function drainEventBots(state) {
         }
         if (!selected) return { ok: false, reason: 'у бота нет допустимого решения события' };
         const result = resolveEventAnswer(state, selected);
-        if (!result.ok || !state.contentEvent) return result;
+        // The last answer ends the card, and its end may already open the next question.
+        if (!result.ok || state.contentEvent !== pending) return result;
     }
     return null;
 }
@@ -22126,8 +22227,8 @@ function drainEventForced(state) {
     while (state.contentEvent && state.contentEvent.version !== EURulesData.EVENT.SCRIPT_VERSION) {
         const cmd = forcedLegacyAnswer(state);
         if (!cmd) return null;
-        const result = resolveEventAnswer(state, cmd);
-        if (!result.ok || !state.contentEvent) return result;
+        const pending = state.contentEvent, result = resolveEventAnswer(state, cmd);
+        if (!result.ok || state.contentEvent !== pending) return result;
     }
     return null;
 }
@@ -22144,7 +22245,7 @@ EURules.add('answerEvent', {
         }
         if (pending.queue[0] !== ctx.seat) return { ok: false, reason: 'сейчас решение принимает другой игрок' };
         const result = resolveEventAnswer(state, cmd);
-        if (!result.ok || !state.contentEvent) return result;
+        if (!result.ok || state.contentEvent !== pending) return result;
         return drainEventBots(state) || drainEventForced(state) || { ok: true, log: { kind: 'eventPending', data: {
             event: pending.id, title: eventById(pending.id).title, seat: pending.queue[0] } } };
     },

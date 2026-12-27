@@ -243,9 +243,16 @@ const EUView = {
             // Events (§16.2): the row dealt for this Round, the Ducats piled on
             // each card, and whether this seat still owes its Event Action.
             events: (() => {
-                const mat = state.mats[seat] || {};
+                const mat = state.mats[seat] || {}, row = EURules.eventRow(state);
+                // The player about to take a card sees which option §16.3 rules out.
+                if (state.phase === 'play' && state.turn.phase === 'action' && state.turn.seat === seat && !mat.bot && !mat.hasPassed && !state.contentEvent) {
+                    for (const card of row.cards) if (card.id && !card.collective) for (const o of card.options) {
+                        const why = EURules.eventOptionBlocked(state, card.id, o.key, seat);
+                        if (why) o.blocked = why;
+                    }
+                }
                 return {
-                    ...EURules.eventRow(state),
+                    ...row,
                     taken: mat.eventsTaken || 0,
                     perRound: EURulesData.TURN.EVENT_PER_ROUND,
                     clue: EURulesData.EVENT,
