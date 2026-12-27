@@ -1026,6 +1026,7 @@ const EUHud = {
             if (builtShips) { headline = 'Построил корабли'; bits.push(location(d.to) || P.esc(P.entity(d.to))); }
             else headline = labels[d.action] || (act ? `Выполнил действие: ${act}` : 'Выполнил действие');
             if (d.idea) bits.push(linkIdea(d.idea));
+            if (d.card != null) bits.push('карта ' + P.esc(d.card));
             if (d.realm) bits.push(linkRealm(d.realm));
             if (d.target && typeof d.target === 'string') bits.push(linkRealm(d.target));
             const fromReserve = /^not on map$/i.test(String(d.from || '').trim());
