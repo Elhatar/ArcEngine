@@ -135,7 +135,12 @@ const EUContentUI = {
         // value — the confirm chip above the clicked place is the confirmation.
         // A CARD never auto-submits: it is played only when its player presses
         // «Сыграть карту», and the button is always there.
+        // Auto-submit exists only for map-driven targets. A multi-variant
+        // decision with no targets (a Bot Trade offer: one node or refuse) must
+        // wait for the player's click, never answer itself on render.
+        const hasTargets = variants.some(v => (v.choices || []).some(c => c.count > 0 && (c.options || []).length));
         const autoOk = command === 'answerEvent' && variants.length > 0
+            && (hasTargets || variants.length === 1)
             && !variants.some(v => v.action || (v.choices || []).some(c => c.optional));
         return `<form class="content-choice ${decision.kind === 'battleCasualties' ? 'battle-loss-choice' : ''}" data-content-form="${esc(command)}" data-content-id="${esc(id)}" ${decision.token == null ? '' : `data-content-decision="${esc(decision.token)}"`}${autoOk ? ' data-content-auto="1"' : ''}>
             ${shownText ? `<p class="content-instruction">${fmt(decision.text)}</p>` : ''}

@@ -15105,8 +15105,16 @@ function beginBotNavalTrade(state, seat) {
             && EURules.tradeEligible(state, mat, card, n) && (EUTrade.isPrimary(card, n.id)
                 || !EURules.tradeSheet(state, card, n.id, { active: who }).refused));
         if (!nodes.length) continue;
+        // Each node names what this human would earn from it right now (the same
+        // authority preview the trade table prints); a tie stays unnamed.
+        const gainLabel = n => {
+            const mine = (EURules.tradeSheet(state, card, n.id, { active: who }).table || []).find(row => row.seat === who);
+            if (!mine || mine.pending || mine.ducats == null || mine.ducats <= 0) return n.name + ' · без дохода';
+            const k = mine.ducats, word = k % 10 === 1 && k % 100 !== 11 ? 'дукат' : (k % 10 >= 2 && k % 10 <= 4 && (k % 100 < 12 || k % 100 > 14)) ? 'дуката' : 'дукатов';
+            return `${n.name} · +${k} ${word}`;
+        };
         tasks.push({ op: 'each', who: mat.id, steps: [{ op: 'choice', label: 'Торговля бота: получить доход от одного узла или отказаться?', choices: [
-            ...nodes.map(n => ({ id: n.id, label: n.name, steps: [{ op: 'botTradePick', node: n.id }] })),
+            ...nodes.map(n => ({ id: n.id, label: gainLabel(n), steps: [{ op: 'botTradePick', node: n.id }] })),
             { id: 'no', label: 'Не получать доход', steps: [] },
         ] }] });
     }
