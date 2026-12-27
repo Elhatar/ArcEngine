@@ -393,7 +393,7 @@ const EUGame3D = {
         const mine = this.view && (this.view.seats || []).find(s => s.you);
         if (action === 'create' || action === 'start' && !this.client.connected) {
             if (this._pendingStart) return;
-            if (!/^S[1-4]-/.test(scenario)) return this.hud.toast('Выберите сценарий книги I, II, III или IV');
+            if (!/^(S[1-4]-|QA-E[1-4]$)/.test(scenario)) return this.hud.toast('Выберите сценарий книги I, II, III или IV');
             this._pendingStart = { realm: payload.realm || 'england', scenario, variants: payload.variants || [], dnprs: payload.dnprs || null, optionalRules: payload.optionalRules ? (payload.optionalRules.codes || payload.optionalRules) : null, start: action === 'start', waiting: { t: 'room' } };
             if (this.hud.setLobbyBusy) this.hud.setLobbyBusy(true);
             this._watchStart();
@@ -416,7 +416,7 @@ const EUGame3D = {
             EUNet.join(payload.code, payload.name);
             this.hud.toast('Подключаемся к комнате…');
         } else if (action === 'scenario') {
-            if (!/^S[1-4]-/.test(scenario)) return;
+            if (!/^(S[1-4]-|QA-E[1-4]$)/.test(scenario)) return;
             this.client.scenario = scenario;
             if (this.client.connected) this._startCampaign(payload.realm, scenario, false, payload.variants, payload.dnprs, payload.optionalRules);
         } else if (action === 'dnprs') {
@@ -732,7 +732,7 @@ const EUGame3D = {
     },
     _startCampaign(realm, scenario = 'S2-01', start = true, variants = null, dnprs = null, optionalRules = null) {
         if (this._pendingStart) return;
-        if (!/^S[1-4]-/.test(scenario)) return this.hud.toast('Выберите сценарий книги I, II, III или IV');
+        if (!/^(S[1-4]-|QA-E[1-4]$)/.test(scenario)) return this.hud.toast('Выберите сценарий книги I, II, III или IV');
         const own = this.view && (this.view.seats || []).find(s => s.you);
         if (!this.view || this.view.phase !== 'lobby' || !this.client.connected) return this.hud.toast('Сначала создайте или подключитесь к комнате');
         if (!own || !own.host) return this.hud.toast('Запустить партию может создатель комнаты');
