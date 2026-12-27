@@ -1203,7 +1203,7 @@ function openingIdeas(state, sc) {
 
 /** The printed name of a Realm id, for a refusal that has to say which Realm. */
 function realmTitle(id) {
-    const hit = (typeof EU_DATA !== 'undefined' ? EU_DATA.realms.realms : []).find(r => r.id === id);
+    const hit = (typeof EU_DATA !== 'undefined' ? EU_DATA.realms.realms : []).find(r => r.id === id || 'dnpr-' + r.id === id);
     return hit ? String(hit.name).replace(/\*/g, '') : String(id);
 }
 
@@ -7135,7 +7135,26 @@ const METRIC_NAMES = { added: 'добавленного', authority: 'импер
     cardinals: 'кардинала', count: 'штук', exhausted: 'истощённого', income: 'дохода', influenceIn: 'влияния',
     lightShips: 'лёгкого корабля', ownUnrestAdded: 'беспокойства', piratesIn: 'пирата', replaced: 'заменённого',
     spentQuarter: 'потраченного', tax: 'налога', unrest: 'беспокойства' };
+/** What an Event's «perform now» offers, in words (keys are script actions). */
+const ACTION_NAMES = { activate: 'активация', recruit: 'набор', war: 'объявление войны',
+    explore: 'исследование', naval: 'морская активация', convert: 'переход', alliance: 'союз',
+    trade: 'торговля', siege: 'осада', influence: 'разместить влияние', colonize: 'колонизация' };
+/** Scripted ops printed as an order rather than as «amount + noun». */
+const STEP_ORDERS = { discardAdvisor: 'сбросить советников', unrestRebel: 'мятеж в городах с беспорядками',
+    exhaust: 'истощить отряды', rebels: 'появление мятежников', removeRebels: 'убрать мятежников', removeCoreToken: 'снять жетон щитовых провинций', units: 'получить отряды',
+    removeUnits: 'убрать отряды', rulerIll: 'правитель заболевает', woundRuler: 'правитель ранен', succession: 'смена правителя',
+    truce: 'перемирие', removeTruce: 'снять перемирие', endAlliance: 'разорвать союз', excommunicate: 'отлучение от церкви',
+    commitCrusade: 'участие в крестовом походе', research: 'изучить идею', researchReward: 'изучить идею',
+    province: 'получить провинцию', regular: 'получить регулярные отряды', cb: 'повод к войне (CB)' };
+const RELATION_NAMES = { alliance: 'союз', marriage: 'династический брак', both: 'династический брак и союз' };
 function contentStepLabel(step) {
+    if (['if', 'each'].includes(step.op) && step.steps?.length) return scriptChoiceLabel(step.steps);
+    if (step.op === 'choice' && step.choices?.length) return step.choices.map(c => c.label || scriptChoiceLabel(c.steps)).join(' / ');
+    if (step.op === 'relation') return 'заключить: ' + (RELATION_NAMES[step.type] || 'дипломатические отношения');
+    if (Object.hasOwn(STEP_ORDERS, step.op)) {
+        const n = typeof step.amount === 'number' ? step.amount : typeof step.count === 'number' ? step.count : null;
+        return STEP_ORDERS[step.op] + (n != null && n > 1 ? ' · ' + n : '') + (step.area ? ' · ' + step.area : '');
+    }
     const names = { adm: 'управления', dip: 'дипломатии', mil: 'военного дела', ducats: 'дукатов',
         stability: 'стабильности', colonists: 'колонистов', cardinal: 'кардинал', authority: 'имперской власти',
         manpowerBonus: 'к вместимости резерва', merchant: 'купец', prestige: 'престижа',
@@ -7155,10 +7174,7 @@ function contentStepLabel(step) {
         return 'назначить ' + role;
     }
     if (step.op === 'action') {
-        const actionNames = { activate: 'активация', recruit: 'набор', war: 'объявление войны',
-            explore: 'исследование', naval: 'морская активация', convert: 'переход', alliance: 'союз',
-            trade: 'торговля', siege: 'осада' };
-        return actionNames[step.action] || 'действие: ' + (step.action || step.op);
+        return ACTION_NAMES[step.action] || 'действие: ' + (step.action || step.op);
     }
     const faithWord = step.op === 'capitalFaith' ? step.faith : step.religion;
     if ((step.op === 'faith' || step.op === 'stateFaith' || step.op === 'capitalFaith') && faithWord) {
@@ -18639,7 +18655,8 @@ function scriptGroupPreview(state, seat) {
 /** Short human-readable summaries for the otherwise anonymous branches of a
  * scripted Event. Keep costs visible in both the live and prepared decision. */
 function scriptChoiceLabel(steps) {
-    const names = { adm: 'ADM', dip: 'DIP', mil: 'MIL', ducats: 'дукатов', stability: 'стабильности', prestige: 'престижа', authority: 'имперской власти' };
+    const names = { adm: 'ADM', dip: 'DIP', mil: 'MIL', ducats: 'дукатов', stability: 'стабильности', prestige: 'престижа', authority: 'имперской власти',
+        cardinal: 'кардинал', merchant: 'купец', colonists: 'колонистов', interest: 'процент по займам' };
     return (steps || []).map(step => {
         if (step.label) return step.label;
         // A resource that scales with a metric counts per unit of it —
@@ -18918,7 +18935,7 @@ function scriptExecuteSelection(state, task, selected) {
                 selector: gainSelector, ...(s.save ? { save: s.save } : {}), ...(matOf(state, id) ? { confirmed: true } : {}) };
             if (matOf(state, id)) scriptQueue(state, [{ op: 'each', who: id, steps: [{ op: 'choice',
                 ...(s.fromPeace ? { label: 'Союз после наследования: принять бесплатное предложение ' + realmTitle(task.who) + '? Отказ не отменяет мир или нового правителя.' }
-                    : { label: (s.type === 'marriage' ? 'Брак' : 'Союз') + ' из события: принять предложение ' + realmTitle(task.who) + '?' }), choices: [
+                    : { label: (s.type === 'marriage' ? 'Брак' : 'Союз') + ' из события: принять предложение державы ' + realmTitle(task.who) + '?' }), choices: [
                 { id: 'yes', label: 'Принять: ' + realmTitle(task.who), steps: [commit] }, { id: 'no', label: 'Отказаться', steps: [] },
             ] }] }], task);
             else scriptQueue(state, [commit], task);
@@ -19292,7 +19309,7 @@ function scriptSimpleEffect(state, task) {
     if (s.op === 'placeInfluence') {
         if(mat&&!mat.bot&&supplyCubesUsed(mat)>=30){
             const areas=[...new Set((mat.influence||[]).filter(i=>!i.imperial&&i.value>0).map(i=>String(i.area).toUpperCase()))].filter(a=>a!==s.area);
-            if(areas.length)scriptQuestion(state,task,'choice',areas.map(area=>({id:area,label:'Вернуть обычный кубик из '+area,steps:[{op:'retrieveInfluenceCube',area,target:s.area}]})));
+            if(areas.length)scriptQuestion(state,task,'choice',areas.map(area=>({id:area,label:'Вернуть обычный кубик · '+area,steps:[{op:'retrieveInfluenceCube',area,target:s.area}]})));
             return true;
         }
         if (!mat || influenceIn(mat, s.area) >= EURulesData.DIPLO.INFLUENCE_MAX) return true;
@@ -19302,7 +19319,7 @@ function scriptSimpleEffect(state, task) {
             // Recompute after each saved replacement. Queuing four snapshots
             // up front used to offer a player whose last cube was already gone.
             const owners = matsAtTable(state).filter(x => x.mat !== mat && influenceIn(x.mat, s.area) > 0);
-            scriptQueue(state, [{ op: 'choice', label: 'Чьё влияние вытеснить в ' + s.area + '?', choices: owners.map(x => ({
+            scriptQueue(state, [{ op: 'choice', label: 'Чьё влияние вытеснить · ' + s.area + '?', choices: owners.map(x => ({
                 id: x.mat.id, label: realmTitle(x.mat.id), steps: [{ op: 'replaceInfluence', area: s.area, from: x.mat.id }],
             })) }], task);
         }
@@ -21094,7 +21111,7 @@ function scriptWarFlow(state, task) {
             || emperor.id!==war.defender && warBetween(state,emperor.id,war.defender)) return true;
         const direct=emperor.id===war.defender;
         if (s.accept===undefined) q(who(emperor.id,ask([{id:'yes',label:'Защитить СРИ',steps:[{...s,accept:true}]},
-            {id:'no',label:direct?'Не активировать Defending the HRE':'Не защищать СРИ · −1 имперской власти',steps:[{...s,accept:false}]}])));
+            {id:'no',label:direct?'Не активировать защиту СРИ':'Не защищать СРИ · −1 имперской власти',steps:[{...s,accept:false}]}])));
         else if (!s.accept) {if(!direct)moveAuthority(state,-1);}
         else {
             if (!warBetween(state,emperor.id,war.attacker)) state.wars.push({id:'war-'+(++state.warSeq),attacker:war.attacker,defender:emperor.id,joined:war.id,casus:true,since:{age:state.turn.age,round:state.turn.round}});
@@ -21228,7 +21245,7 @@ function scriptAction(state, task) {
         && (missionRealmAtWar(state, mat.id) || mat.botPower - (mat.botSpent || 0) <= (mat.botSpent || 0))) return true;
     if (!s.accepted) {
         scriptQuestion(state, task, 'choice', [
-            { id: 'yes', label: 'Выполнить немедленно: ' + s.action, steps: [{ ...s, accepted: true }] },
+            { id: 'yes', label: 'Выполнить немедленно: ' + (ACTION_NAMES[s.action] || s.action), steps: [{ ...s, accepted: true }] },
             ...(!s.mandatory ? [{ id: 'no', label: 'Отказаться от действия', steps: [] }] : []),
         ]); return true;
     }
@@ -21264,7 +21281,7 @@ function scriptAction(state, task) {
             { name: 'where', options: s.where ? [s.where] : s.whereIn ? s.whereIn : [...areaOptions, ...shipPlaces] },
             { name: 'count', kind: 'number', min: 1, max: s.maximum || EURulesData.MISSIONS.SHIP_SUPPLY },
             { name: 'mercenary', kind: 'bool' },
-            { name: 'sources', kind: 'set', optional: true, label: 'Провинции MC (пусто — подобрать допустимые)', options: EURules.recruitSources(state, seat) },
+            { name: 'sources', kind: 'set', optional: true, label: 'Провинции, дающие вместимость (пусто — подобрать допустимые)', options: EURules.recruitSources(state, seat) },
         ] }],
         activate: [{ name: 'from', options: (mat.armies || []).filter(a => (!s.from || s.from === a.where) && a.units.some(u => EURulesData.ARMY.LAND.includes(u.type))).map(a => a.where) },
             { name: 'to', options: (s.toAreasOf ? areaOptions.filter(a => scriptAreas(state, scriptRealm(state, s.toAreasOf, task)).includes(a)) : areaOptions).filter(a => !destination || a === destination) }],
@@ -21281,7 +21298,7 @@ function scriptAction(state, task) {
     if (s.extraDice) fields[s.action].push({ name: 'battleDice', label: 'Дополнительные кубики, если начнётся бой', kind: 'optionalObject',
         columns: Array.from({ length: s.extraDice }, (_, i) => ({ name: String(i + 1), label: 'Кубик ' + (i + 1), options: EURulesData.ARMY.LAND })) });
     const choices = [];
-    if (!fields[s.action].some(f => f.options && !f.options.length)) choices.push({ id: 'perform', label: 'Выполнить ' + s.action });
+    if (!fields[s.action].some(f => f.options && !f.options.length)) choices.push({ id: 'perform', label: 'Выполнить: ' + (ACTION_NAMES[s.action] || s.action) });
     if (s.action === 'activate') {
         // An Army activation can Siege instead of moving (§5.3/§9.8). A
         // general Activate grant (414-2) also permits Naval Movement; the
@@ -21436,18 +21453,26 @@ function plural(n, one, few, many) {
 function scriptTargetGoal(step, count, short, q) {
     if (!step || short || ['returnAlliedUnits', 'peaceLostClaims'].includes(step.op)) return null;
     const sel = step.selector || {}, areas = [...(sel.areas || []), ...(sel.names || [])];
-    const owner = sel.owner && !['any', 'self'].includes(sel.owner) ? realmTitle(sel.owner) : '';
+    // Only a printed Realm has a name; «actor» or «$bride» are script ids.
+    const owner = EU_DATA.realms.realms.some(r => r.id === sel.owner) ? realmTitle(sel.owner) : '';
+    // Script variables («$affectedAreas») are ids for the engine, not words.
+    const named = areas.some(a => String(a).startsWith('$')) ? [] : areas;
     const n = Number(count) || 0;
     if (step.op === 'unrest') {
-        const where = areas.length ? ' в области ' + areas.join(', ') : owner ? ' в городах державы ' + owner : '';
+        const where = named.length ? (named.length > 1 ? ' в областях ' : ' в области ') + named.join(', ') : owner ? ' в городах державы ' + owner : '';
         return `Положите ${n} ${plural(n, 'беспорядок', 'беспорядка', 'беспорядков')} в ${n === 1 ? 'один город' : n + ' разных ' + plural(n, 'города', 'города', 'городов')}${where}. Отметьте города на карте.`;
     }
     if (step.op === 'influence') {
-        const where = owner ? 'в областях державы ' + owner : areas.length ? 'в областях ' + areas.join(', ') : 'в областях';
+        const where = owner ? 'в областях державы ' + owner : named.length ? 'в областях ' + named.join(', ') : 'в областях';
         const limits = (q?.choices || []).map(c => c.limit != null ? `${c.id} — не больше ${c.limit}` : c.id).join('; ');
         return `Положите ${n} ${plural(n, 'жетон влияния', 'жетона влияния', 'жетонов влияния')} ${where}. Можно несколько в одну область, но не больше лимита: ${limits}. Отметьте области на карте.`;
     }
-    return `Выберите на карте: ${n}${owner ? ' в державе ' + owner : areas.length ? ' в областях ' + areas.join(', ') : ''}`;
+    const [one, few, many, within] = { areas: ['область', 'области', 'областей', 'из'], provinces: ['город', 'города', 'городов', 'в областях'],
+        towns: ['город', 'города', 'городов', 'в областях'], calmTowns: ['город', 'города', 'городов', 'в областях'],
+        realms: ['державу', 'державы', 'держав', 'в областях'], nodes: ['торговый узел', 'торговых узла', 'торговых узлов', 'из'] }[sel.kind] || ['цель', 'цели', 'целей', 'из'];
+    const list = sel.names?.length ? 'из' : within;
+    const holder = owner ? ' державы ' + owner : '';
+    return `Выберите: ${n} ${plural(n, one, few, many)}${holder}${!holder && named.length ? ' ' + list + (list === 'из' ? ': ' : ' ') + named.join(', ') : ''}`;
 }
 function scriptSpecialView(state, q) {
     if (q.kind === 'botOrder') return [{ id: 'resolve', label: 'Порядок сверху вниз', choices: [{ key: 'pick', count: q.count, label: 'Карты бота', options: q.choices.map(c => c.id) }] }];
@@ -21672,7 +21697,7 @@ function scriptPoliticalEffect(state, task) {
     if (s.op === 'cometReplacement') {
         const book = ideaDisplay(state), milestones = (state.milestones || []).filter(m => !(m.scored || []).length).map(m => m.id);
         const ids = EURulesData.IDEAS.DECKS.flatMap(d => unpickedIdeas(state, d));
-        const choices = ids.map(id => ({ id: 'idea:' + id, label: ideaFace(id).title })).concat(milestones.map(id => ({ id: 'milestone:' + id, label: id })));
+        const choices = ids.map(id => ({ id: 'idea:' + id, label: ideaFace(id).title })).concat(milestones.map(id => ({ id: 'milestone:' + id, label: 'Веха · ' + (state.milestones.find(m => m.id === id).title || id) })));
         if (!s.chosen) {
             if (s.count && choices.length) q(may(choose(choices.map(r => ({ id: r.id, label: r.label, steps: [{ ...s, chosen: r.id }] })))));
             return true;
@@ -23489,7 +23514,7 @@ function cardRecruitFields(state, mat, opts = {}) {
         { name: 'where', options: areas },
         { name: 'count', kind: 'number', min: 1, max: EURulesData.MISSIONS.SHIP_SUPPLY },
         ...(opts.sea ? [] : [{ name: 'mercenary', kind: 'bool' }]),
-        { name: 'sources', kind: 'set', optional: true, label: 'Провинции MC (пусто — подобрать допустимые)',
+        { name: 'sources', kind: 'set', optional: true, label: 'Провинции, дающие вместимость (пусто — подобрать допустимые)',
             options: EURules.recruitSources(state, seatOfRealm(state, mat.id)) },
     ] }];
     if (opts.exhaustedMax) fields.push({ name: 'exhausted', kind: 'number', min: 0, max: opts.exhaustedMax,
@@ -25636,7 +25661,7 @@ function scriptTradeSettlement(state, task) {
         if (pending) {
             const tie = pending.tie, node = pending.nodeId;
             scriptQuestion(state, { ...task, step: { ...s,
-                label: 'Торговля · ' + pending.node.name + ': ничья при ' + tie.power + ' Trade Power. Кто получит строку ' + (tie.row + 1) + '?' } }, 'choice',
+                label: 'Торговля · ' + pending.node.name + ': ничья, торговая сила ' + tie.power + '. Кто получит строку ' + (tie.row + 1) + '?' } }, 'choice',
                 tie.seats.map(seat => ({ id: String(seat), label: realmTitle(state.mats[seat].id), steps: [{ ...s, settlement: {
                     ...s.settlement, orders: { ...s.settlement.orders, [node]: (s.settlement.orders[node] || []).concat(seat) },
                     decisions: s.settlement.decisions.concat({ node, ...tie, winner: seat, decidedBy: s.settlement.data.seat }),
@@ -26915,7 +26940,7 @@ function scriptBattleWindow(state,task) {
     if(s.stage==='main') {
         const tied=b.mainDefenderTie||[];if(tied.length<2)return true;
         const chooser=tied.slice().sort((a,c)=>(state.mats[c].lastTurn||0)-(state.mats[a].lastTurn||0)||playOrder(state).indexOf(c)-playOrder(state).indexOf(a))[0];
-        const selected=ruleChoice(state,{...task,who:state.mats[chooser].id},tied.map(seat=>({id:String(seat),label:realmTitle(state.mats[seat].id)})),'Ничья по силам: выберите Main Defender');
+        const selected=ruleChoice(state,{...task,who:state.mats[chooser].id},tied.map(seat=>({id:String(seat),label:realmTitle(state.mats[seat].id)})),'Ничья по силам: выберите главного защитника');
         if(!selected)return true;b.defender=Number(selected.id);b.sides[1].commander=b.defender;delete b.mainDefenderTie;return true;
     }
     if(s.stage==='navalJoin') {

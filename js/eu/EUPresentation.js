@@ -1043,6 +1043,63 @@ const EUPresentation = {
         if (Object.hasOwn(unitMap, s.toLowerCase())) return unitMap[s.toLowerCase()];
         return s;
     },
+    /** One printed name or script word of a decision label, or '' when unknown. */
+    _knownName(value) {
+        const s = String(value || '').trim();
+        if (!s) return '';
+        if (s === 'DISTANT') return 'заморские владения';
+        if (s === 'SARDINIA & CORSICA') return this.area('CORSICA & SARDINIA');
+        const words = { diverse: 'Религиозное разнообразие', revolutionary: 'Революционная', shia: 'Шиизм', sunni: 'Суннизм',
+            regular: 'регулярный', regulars: 'регулярные отряды', colony: 'колония', town: 'город', vassal: 'вассал',
+            blue: 'синий', green: 'зелёный', pink: 'розовый', red: 'красный', yellow: 'жёлтый', orange: 'оранжевый', purple: 'фиолетовый', white: 'белый', black: 'чёрный' };
+        if (Object.hasOwn(words, s)) return words[s];
+        // Printed AREAS are the names in capitals.
+        if (s.length > 2 && s === s.toUpperCase()) { const area = this.area(s); if (area !== s) return area; }
+        if (!this._realmNames) {
+            this._realmNames = Object.create(null);
+            const rows = typeof EU_DATA !== 'undefined' && EU_DATA.realms && EU_DATA.realms.realms || [];
+            for (const r of rows) this._realmNames[String(r.name || '').replace(/\*$/, '').trim()] = r.id;
+        }
+        const id = this._realmNames[s];
+        if (id) { const realm = this.realm(id); if (realm && realm !== id && realm !== s) return realm; }
+        for (const look of [this.entity(s), this.title(s)]) if (look && look !== s) return look;
+        // characterName() spells out ANY Latin word, so only printed people go there.
+        if (!this._people) {
+            const data = typeof EU_DATA !== 'undefined' ? EU_DATA : {};
+            this._people = new Set([...(data.cards?.cards || []).map(c => c.character?.name), ...(data.events?.cards || []).map(c => c.ruler?.name),
+                ...(data.realms?.realms || []).flatMap(r => [r.setup, r.setup1618, r.setupDd].map(x => x?.ruler?.name))].filter(Boolean));
+        }
+        return this._people.has(s) ? this.characterName(s) : '';
+    },
+    /** Server decision labels quote the printed names («Вернуть кубик · ARAGON»,
+     *  «Wien · Austria»): put the translated names there. Unknown words stay. */
+    localizeNames(text) {
+        const s = String(text || '');
+        if (!this._isRu() || !/[A-Za-z]/.test(s)) return s;
+        const run = /\p{Lu}[\p{L}\p{M}’'.\/-]*(?:\s+(?:(?:&|of|the|and|de|la|el|del|al)\s+)*\p{Lu}[\p{L}\p{M}’'.\/-]*)*/gu;
+        return s.replace(/\bport:([^·;,]+)/g, (_, name) => 'порт ' + this.city(name.trim())).split(/( · |; |, |: )/).map(part => {
+            const whole = part.trim();
+            if (!/[A-Za-z]/.test(whole)) return part;
+            const known = this._knownName(whole);
+            if (known) return part.replace(whole, () => known);
+            return part.replace(run, phrase => {
+                if (!/[A-Za-z]/.test(phrase)) return phrase;
+                // Longest known name first, left to right.
+                const words = phrase.split(' '), out = [];
+                for (let i = 0; i < words.length;) {
+                    let hit = '', used = 1;
+                    for (let n = words.length - i; n > 0 && !hit; n--) {
+                        const raw = words.slice(i, i + n).join(' ');
+                        hit = this._knownName(raw);
+                        if (!hit && /\.$/.test(raw)) { const bare = this._knownName(raw.slice(0, -1)); if (bare) hit = bare + '.'; }
+                        used = n;
+                    }
+                    out.push(hit || words[i]); i += hit ? used : 1;
+                }
+                return out.join(' ');
+            });
+        }).join('');
+    },
     /** Convert compact English rule tokens inside dynamic server decision labels into [Token] placeholders or Russian. */
     translateRulesText(text) {
         if (!text) return '';
@@ -1061,6 +1118,8 @@ const EUPresentation = {
         if (/^[a-z]+(?:;\s*[a-z]+)+$/i.test(trimmed)) {
             return trimmed.split(/;\s*/).map(tok => opNames[tok.toLowerCase()] || tok).join('; ');
         }
+        // A printed title must be looked up whole, before its words are touched.
+        if (/[ \/]/.test(trimmed) && !this._tokenSpec(trimmed)) { const known = this._knownName(trimmed); if (known) return known; }
         // Skip replacements inside existing [Tokens].
         const parts = s.split(/(\[[^\]]+\])/);
         for (let i = 0; i < parts.length; i += 2) {
@@ -1105,7 +1164,7 @@ const EUPresentation = {
                 .replace(/\bADM\b/g, '[Administrative Power]')
                 .replace(/\bDIP\b/g, '[Diplomatic Power]')
                 .replace(/\bMIL\b/g, '[Military Power]');
-            parts[i] = p;
+            parts[i] = this.localizeNames(p);
         }
         return parts.join('');
     },

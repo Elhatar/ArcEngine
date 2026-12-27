@@ -3820,7 +3820,11 @@ const EUHud = {
             const key = select.dataset.contentTarget || select.closest('[data-action-field]')?.dataset.actionField;
             const wrap = select.closest('.content-targets') || select.closest('[data-action-field]');
             if (wrap) {
-                const mapOnly = wanted.has(key);
+                // The list may hide only when the map can answer every option
+                // of it: an option with no place of its own (a sea, a ship) or
+                // two options sharing one place stay reachable through the list,
+                // and so does taking back an optional pick.
+                const mapOnly = wanted.has(key) && this._mapAnswersAll(select);
                 wrap.classList.toggle('map-only-target', mapOnly);
                 if (mapOnly) {
                     const hint = typeof EUI18n !== 'undefined' && EUI18n.lang === 'en' ? 'choose the highlighted map location' : 'выберите подсвеченное место на карте';
@@ -3828,9 +3832,24 @@ const EUHud = {
                     wrap.querySelectorAll('label').forEach(label => { label.dataset.mapHint = hint; });
                     const goal = wrap.querySelector('.ct-goal');
                     if (goal && !goal.textContent.trim()) goal.textContent = hint;
+                    // The list is hidden, so the task line itself says where to answer.
+                    else if (goal && goal.append && !/карт|\bmap\b/i.test(goal.textContent)) goal.append(' · ' + hint);
                 }
             }
         }
+    },
+    /** Can a click on the map express every value of this list? */
+    _mapAnswersAll(select) {
+        if (select.multiple) return false;
+        const options = Array.from(select.options || []), seen = new Set();
+        if (options.some(o => !o.value) && !select.required) return false;
+        for (const option of options) {
+            if (!option.value) continue;
+            const place = option.dataset && (option.dataset.mapName || option.dataset.mapArea || option.dataset.mapRealm);
+            if (!place || seen.has(place)) return false;
+            seen.add(place);
+        }
+        return true;
     },
     /** Fill a pending Event target, but leave the final confirmation to the player. */
     pickEventProvince(name, decision, targets = [], command = 'answerEvent', contentId = null) {

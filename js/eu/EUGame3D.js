@@ -1276,7 +1276,7 @@ const EUGame3D = {
                 if (!Object.keys(options).length) continue;
                 fields.push({ command: form.dataset.contentForm, id: form.dataset.contentId,
                     decision: form.dataset.contentDecision == null ? null : Number(form.dataset.contentDecision), areas, realms,
-                    targets: [{ key: targetKey, options, realms }] });
+                    select, targets: [{ key: targetKey, options, realms }] });
             }
         }
         const old = this._genericMapKey || '';
@@ -1387,8 +1387,21 @@ const EUGame3D = {
         if (typeof chip.remove === 'function') chip.remove();
         else if (chip.parentNode && typeof chip.parentNode.removeChild === 'function') chip.parentNode.removeChild(chip);
     },
+    /** Does an open Event decision accept the place this army stands on? */
+    _eventAsksFor(token) {
+        const name = token.province, area = this.map.provinceByName[name]?.area;
+        if (!area) return false;
+        if (this._eventMapTargets?.names.has(name)) return true;
+        const row = this.view?.sieges?.provinces?.find(p => p.name === name);
+        const owner = row ? EUPresentation.owner(row) : this.map.provinceByName[name].owner;
+        return (this._genericMapTargets?.fields || []).some(field => field.command === 'answerEvent'
+            && [name, area, owner].some(key => Object.hasOwn(field.targets[0].options, key)));
+    },
     _pickGenericMapTarget(logical, label = '') {
-        const candidate = (this._genericMapTargets?.fields || []).find(field => Object.hasOwn(field.targets[0].options, logical));
+        // Two fields may accept the same place (from / to): the next click
+        // belongs to the one that is still empty.
+        const fits = (this._genericMapTargets?.fields || []).filter(field => Object.hasOwn(field.targets[0].options, logical));
+        const candidate = fits.find(field => !field.select?.value) || fits[0];
         if (!candidate) return false;
         const text = label || (candidate.realms.has(logical) ? EUPresentation.realm(logical)
             : candidate.areas.has(logical) ? EUPresentation.area(logical) : EUPresentation.city(logical));
@@ -1404,6 +1417,11 @@ const EUGame3D = {
         // A text hint disarms map-target picking: city clicks select cities
         // again until the player touches the open form (EUContentUI.bind).
         const pickReady = !(this.hud && this.hud._mapPickDisarmed);
+        // An army standing on the asked place must not swallow the click: while
+        // an Event waits for a target the piece answers for the city under it.
+        if (meta.kind === 'token' && meta.token?.type === 'army' && this._eventAsksFor(meta.token)) {
+            meta = { kind: 'province', name: meta.token.province };
+        }
         if (meta.kind === 'realm' && meta.id) {
             if (pickReady && this._genericMapTargets && (this._genericMapTargets.fields || []).some(field => field.realms.has(meta.id))) {
                 this._pickGenericMapTarget(meta.id, EUPresentation.realm(meta.id)); return;
