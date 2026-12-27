@@ -21332,7 +21332,7 @@ function scriptTargetGoal(step, count, short, q) {
         return `Положите ${n} ${plural(n, 'беспорядок', 'беспорядка', 'беспорядков')} в ${n === 1 ? 'один город' : n + ' разных ' + plural(n, 'города', 'города', 'городов')}${where}. Отметьте города на карте.`;
     }
     if (step.op === 'influence') {
-        const where = owner ? 'в областях, принадлежащих державе ' + owner : areas.length ? 'в областях ' + areas.join(', ') : 'в областях';
+        const where = owner ? 'в областях державы ' + owner : areas.length ? 'в областях ' + areas.join(', ') : 'в областях';
         const limits = (q?.choices || []).map(c => c.limit != null ? `${c.id} — не больше ${c.limit}` : c.id).join('; ');
         return `Положите ${n} ${plural(n, 'жетон влияния', 'жетона влияния', 'жетонов влияния')} ${where}. Можно несколько в одну область, но не больше лимита: ${limits}. Отметьте области на карте.`;
     }
