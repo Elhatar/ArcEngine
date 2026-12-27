@@ -2558,7 +2558,6 @@ const EUHud = {
         const affordable = open.filter(it => (monarch[it.deck] || 0) >= it.cost).length;
         const stab = Number(mat.stability) || 0, stabCost = econ.stabilityCost;
         const loans = econ.loans ?? (mat.interest || []).length;
-        const chars = view.characters || {}, res = view.army?.reserve || {};
         const set = (id, text, dot) => {
             const b = nav.querySelector(`[data-realm-tool="${id}"]`); if (b) b.textContent = text;
             const d = nav.querySelector(`[data-realm-tool-dot="${id}"]`); if (d) d.hidden = !dot;
@@ -2567,8 +2566,9 @@ const EUHud = {
         set('missions', '', false);
         set('religion', '', false);
         set('diplomacy', '', false);
-        const handCount = (chars.hand || []).filter(c => c && c.kind && c.name).length;
-        set('court', handCount ? String(handCount) : '', false);
+        // The Court button carries no figure: the hand's characters are visible
+        // on the cards themselves, the number said nothing the table doesn't.
+        set('court', '', false);
     },
     setTab(tab) {
         // Missions and Diplomacy live in centre-screen windows now, not drawer sections.
