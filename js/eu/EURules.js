@@ -9685,10 +9685,17 @@ function peaceAftermathPlan(state) {
                 status ||= peaceAreaStatus(state, mat, rows);
                 if (!status.friendly.has(area) && !status.hostile.has(area)) {
                     graph ||= peaceRelocationGraph(state);
-                    const nearest = nearestPeaceAreas(state, area, status.friendly, graph);
-                    // No Friendly Area anywhere (e.g. Rebels in every own Area): D4 has no
-                    // legal destination, so the Units stay instead of blocking the Phase.
-                    if (nearest.destinations.length) out.push({ seat, realm: mat.id, kind: 'relocate', from: army.where, count, ...nearest });
+                    let nearest = nearestPeaceAreas(state, area, status.friendly, graph);
+                    if (!nearest.destinations.length) {
+                        // No Friendly Area left (e.g. Rebels in every own Area): the Units go to
+                        // the Capital whatever its status — a player's Capital cannot be lost.
+                        const capital = EUGeography.areaName(mat.towns?.find(t => t.capital)?.area || mat.capital
+                            || EUGeography.capitalAreaFor(EUPlayers.realm(mat.id), state), state);
+                        // Units already standing there have nowhere else to go.
+                        if (!capital || capital === area) continue;
+                        nearest = { destinations: [capital], distance: nearestPeaceAreas(state, area, new Set([capital]), graph).distance };
+                    }
+                    out.push({ seat, realm: mat.id, kind: 'relocate', from: army.where, count, ...nearest });
                 }
             }
         }

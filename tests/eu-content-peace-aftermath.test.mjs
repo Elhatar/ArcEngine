@@ -244,14 +244,20 @@ for (const source of ['peace', 'election', 'alliedReturn']) test('saved ' + sour
     finishChoices(P); assert.ok(at(P, 1, 'AUSTRIA') || at(P, 1, 'SAXONY'));
 });
 
-test('without any Friendly Area the Units stay in place and D still finishes', () => {
-    const P = table(), towns = P.s.mats[0].towns.map(t => t.name || t.area);
-    army(P, 0); P.s.mats[0].rebels = towns;
-    const before = JSON.stringify(P.s), v = view(P);
-    assert.notEqual(v.peace.resolution.stage, 'aftermath'); assert.equal(v.peace.canStep, true); assert.equal(JSON.stringify(P.s), before);
-    success(P.run({ t: 'peaceStep' })); assert.equal(P.s.contentEvent, null); assert.ok(at(P, 0, 'BOHEMIA'), 'no invented relocation');
+test('without any Friendly Area the Units go to the Capital whatever its status, and D finishes', () => {
+    const P = table(); army(P, 0); P.s.mats[0].rebels = ['Wien'];
+    assert.deepEqual(plan(P, 0).map(r => r.destinations), [['AUSTRIA']]);
+    success(P.run({ t: 'peaceStep' })); assert.equal(P.s.contentEvent, null);
+    assert.equal(at(P, 0, 'BOHEMIA'), undefined); assert.ok(at(P, 0, 'AUSTRIA')); consistent(P.s.mats[0]);
     while (P.s.turn.step === 'D') success(P.run({ t: 'peaceStep' }));
     assert.equal(P.s.peace.D, true);
+});
+
+test('Units already in a Capital that is not Friendly stay there instead of moving in a loop', () => {
+    const P = table(); army(P, 0, 'AUSTRIA'); P.s.mats[0].towns = [];
+    assert.deepEqual(plan(P, 0), []);
+    while (P.s.turn.step === 'D') success(P.run({ t: 'peaceStep' }));
+    assert.ok(at(P, 0, 'AUSTRIA'));
 });
 
 test('finished D4 is idempotent after loading and a late mandatory settlement reopens it for newly peaceful Realms', () => {
