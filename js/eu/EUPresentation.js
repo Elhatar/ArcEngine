@@ -297,7 +297,8 @@ const EUPresentation = {
         if (!name) return '';
         if (!this._isRu()) return String(name);
         const ru = this._ru();
-        return (ru && ru.areas && this._ciLookup('areas', ru.areas, name)) || String(name);
+        // A Battle or a Fleet stands in a Sea Zone: the same field holds its name.
+        return (ru && ru.areas && this._ciLookup('areas', ru.areas, name)) || this.sea(name);
     },
     sea(name) {
         if (!name) return '';

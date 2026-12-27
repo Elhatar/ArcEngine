@@ -18421,7 +18421,11 @@ function scriptForcedAnswer(state, q0) {
         if (q.choices.length !== 1) return null;
         const only = q.choices[0];
         if (only.command) return { ...base, reward: only.id, action: only.command };
-        return only.id === 'decline' ? { ...base, reward: 'decline' } : null;
+        if (only.id === 'decline') return { ...base, reward: 'decline' };
+        // A mandatory Action whose every field has one value (a War with one legal target).
+        const form = only.form || (only.id === 'perform' ? q.form : null);
+        if (!form?.fields?.length || !form.fields.every(f => !f.kind && !f.optional && f.options?.length === 1)) return null;
+        return { ...base, reward: only.id, action: { t: form.command, ...Object.fromEntries(form.fields.map(f => [f.name, f.options[0]])) } };
     }
     return null;
 }
@@ -20304,7 +20308,7 @@ function scriptSpecialEffect(state, task) {
         const areas = s.areas ? scriptValues(state, task, s.areas) : null;
         const rows = owners.flatMap(owner => (owner.armies || []).flatMap(a => (a.units || []).filter(u => s.ships ? EURulesData.ARMY.SEA.includes(u.type) : EURulesData.ARMY.LAND.includes(u.type))
             .filter(u => !s.type || u.type === s.type).map(u => ({ id: JSON.stringify([owner.id, a.where, u.type, !!u.mercenary, u.allied || false]),
-                label: realmTitle(owner.id) + ' · ' + a.where + ' · ' + u.type + (u.allied ? ' · союзный' : u.mercenary ? ' · наёмник' : ' · регулярный'), limit: u.count, area: a.where }))));
+                label: a.where + ' · ' + u.type + (owner === mat ? '' : ' · ' + realmTitle(owner.id)) + (u.allied ? ' · союзный' : u.mercenary ? ' · наёмник' : ' · регулярный'), limit: u.count, area: a.where }))));
         const valid = rows.filter(r => (!areas || areas.includes(r.area)) && (!s.distant || EUGeography.area(r.area, state)?.distant || EUGeography.sea(r.area)?.panel !== 'Главная карта')
             && (s.op !== 'disbandEnemies' || scriptAreas(state, task.who).includes(r.area)));
         const total = valid.reduce((sum, r) => sum + r.limit, 0), count = s.fraction ? Math.ceil(total * s.fraction) : s.count === 'all' ? total : Math.min(s.count, total);
@@ -21340,7 +21344,7 @@ function scriptAction(state, task) {
             { name: 'where', options: s.where ? [s.where] : s.whereIn ? s.whereIn : [...areaOptions, ...shipPlaces] },
             { name: 'count', kind: 'number', min: 1, max: s.maximum || EURulesData.MISSIONS.SHIP_SUPPLY },
             { name: 'mercenary', kind: 'bool' },
-            { name: 'sources', kind: 'set', optional: true, label: 'Провинции, дающие вместимость (пусто — подобрать допустимые)', options: EURules.recruitSources(state, seat) },
+            { name: 'sources', kind: 'set', optional: true, label: 'Из каких провинций набирать (не выбирайте, чтобы подобрать автоматически)', options: EURules.recruitSources(state, seat) },
         ] }],
         activate: [{ name: 'from', options: (mat.armies || []).filter(a => (!s.from || s.from === a.where) && a.units.some(u => EURulesData.ARMY.LAND.includes(u.type))).map(a => a.where) },
             { name: 'to', options: (s.toAreasOf ? areaOptions.filter(a => scriptAreas(state, scriptRealm(state, s.toAreasOf, task)).includes(a)) : areaOptions).filter(a => !destination || a === destination) }],
@@ -21522,6 +21526,10 @@ function plural(n, one, few, many) {
  * how many, where, and how many may go into one place. */
 function scriptTargetGoal(step, count, short, q) {
     if (!step || short || ['returnAlliedUnits', 'peaceLostClaims'].includes(step.op)) return null;
+    if (['disband', 'disbandEnemies', 'casualties'].includes(step.op)) {
+        const k = Number(count) || 0, what = step.ships ? ['корабль', 'корабля', 'кораблей'] : ['отряд', 'отряда', 'отрядов'];
+        return `Уберите ${k} ${plural(k, ...what)}: отметьте каждый отдельно`;
+    }
     const sel = step.selector || {}, areas = [...(sel.areas || []), ...(sel.names || [])];
     // Only a printed Realm has a name; «actor» or «$bride» are script ids.
     const owner = EU_DATA.realms.realms.some(r => r.id === sel.owner) ? realmTitle(sel.owner) : '';
@@ -23584,7 +23592,7 @@ function cardRecruitFields(state, mat, opts = {}) {
         { name: 'where', options: areas },
         { name: 'count', kind: 'number', min: 1, max: EURulesData.MISSIONS.SHIP_SUPPLY },
         ...(opts.sea ? [] : [{ name: 'mercenary', kind: 'bool' }]),
-        { name: 'sources', kind: 'set', optional: true, label: 'Провинции, дающие вместимость (пусто — подобрать допустимые)',
+        { name: 'sources', kind: 'set', optional: true, label: 'Из каких провинций набирать (не выбирайте, чтобы подобрать автоматически)',
             options: EURules.recruitSources(state, seatOfRealm(state, mat.id)) },
     ] }];
     if (opts.exhaustedMax) fields.push({ name: 'exhausted', kind: 'number', min: 0, max: opts.exhaustedMax,

@@ -61,7 +61,7 @@ test('DD: Events outside the S4 decks resolve with their printed Realm seated', 
             throw new Error(id + option + ': ' + e.message);
         }
     }
-    assert.deepEqual(stops, ['232-1A', '332-1B', '431-1B', '432-1A']);
+    assert.deepEqual(stops, ['332-1B', '431-1B']);
 });
 
 test('DD 135-2: a Trade Action that ignores Pirates counts them as Trade Power', () => {

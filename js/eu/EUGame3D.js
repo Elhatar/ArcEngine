@@ -1100,6 +1100,13 @@ const EUGame3D = {
 
     _refreshGuide() {
         const v = this.view;
+        if (v?.phase === 'over') {
+            // The table is counted: nothing waits for an answer any more, the result is shown once.
+            if (this.hud.setGuide) this.hud.setGuide(null, []);
+            if (!this._finalShown && this.hud.openFinal) { this._finalShown = true; this.hud.openFinal(v); }
+            return;
+        }
+        this._finalShown = false;
         if (!v || v.phase !== 'play' || !this.player) return;
         const T = (k, vars, fb) => this._T(k, vars, fb);
         const mat = v.mats?.[String(this.playerSeat)] || {};
@@ -1247,7 +1254,7 @@ const EUGame3D = {
         if (!root || !root.querySelectorAll || !this.world || !this.world.setPickedMarks) return;
         const items = [];
         for (const select of root.querySelectorAll('[data-content-target],select[data-action-value]')) {
-            if (select.disabled || select.closest('[hidden]') || !select.value) continue;
+            if (select.disabled || select.closest('[hidden]') || !select.value || this._inClosedDialog(select)) continue;
             const option = select.options && select.options[select.selectedIndex];
             if (!option || !option.value || !option.dataset) continue;
             if (option.dataset.mapArea) items.push({ kind: 'area', name: option.dataset.mapArea });
@@ -1259,13 +1266,18 @@ const EUGame3D = {
         this.world.setPickedMarks(items);
     },
 
+    /** A closed window keeps its last form in the DOM: nothing on the map answers it. */
+    _inClosedDialog(el) {
+        const dialog = el.closest('dialog');
+        return !!dialog && dialog.open === false;
+    },
     _syncGenericMapTargets() {
         const root = this.hud && this.hud.root;
         if (!root || !root.querySelectorAll) return;
         const fields = [];
         for (const form of root.querySelectorAll('[data-content-form]')) {
             for (const select of form.querySelectorAll('[data-content-target],select[data-action-value]')) {
-                if (select.disabled || select.closest('[hidden]')) continue;
+                if (select.disabled || select.closest('[hidden]') || this._inClosedDialog(select)) continue;
                 const targetKey = select.dataset.contentTarget || select.closest('[data-action-field]')?.dataset.actionField;
                 if (!targetKey) continue;
                 const options = {}, ambiguous = new Set(), areas = new Set(), realms = new Set();
@@ -1301,7 +1313,10 @@ const EUGame3D = {
             if (field.realms.has(place)) {
                 for (const [city, realm] of field.realmAt) if (realm === place) names.add(city);
             } else if (field.areas.has(place)) {
-                for (const province of this.map.provinces.filter(p => String(p.area).toLowerCase() === String(place).toLowerCase())) names.add(province.name);
+                const cities = this.map.provinces.filter(p => String(p.area).toLowerCase() === String(place).toLowerCase());
+                for (const province of cities) names.add(province.name);
+                // A Territory has no printed Province: it lights up under its own name.
+                if (!cities.length) names.add(place);
             } else if (this.map.provinceByName[place]) names.add(place);
         }
         const key = JSON.stringify([fields.map(field => ({ command: field.command, id: field.id, decision: field.decision,
@@ -1436,7 +1451,8 @@ const EUGame3D = {
         const ask = EUI18n.lang === 'en' ? `Confirm: ${text}` : `Подтвердите: ${text}`;
         this._mapConfirm(logical, ask, () => {
             const ok = this.hud.pickEventProvince?.(logical, candidate.decision, candidate.targets, candidate.command, candidate.id);
-            if (ok) this.hud.toast(EUI18n.lang === 'en' ? 'Marked: ' + text : 'Отмечено: ' + text);
+            this.hud.toast(ok ? (EUI18n.lang === 'en' ? 'Marked: ' : 'Отмечено: ') + text
+                : (EUI18n.lang === 'en' ? 'Already chosen: ' : 'Уже выбрано: ') + text);
         });
         return true;
     },
@@ -1468,7 +1484,11 @@ const EUGame3D = {
             });
             return;
         }
-        if (this._genericMapTargets && ['eventProvince', 'province', 'area'].includes(meta.kind)) {
+        // A march, a sail or an Area order in progress takes the click before the optional
+        // forms of the side panels; only an open Event decision comes first.
+        const ordering = !!(this.moveMode || this.navalMode || this.pendingAreaAct);
+        if (this._genericMapTargets && ['eventProvince', 'province', 'area'].includes(meta.kind)
+            && (!ordering || this._genericMapTargets.fields.some(field => field.command === 'answerEvent'))) {
             const province = meta.kind === 'area' ? this.map.provinces.find(p => String(p.area).toLowerCase() === String(meta.name).toLowerCase()) : this.map.provinceByName[meta.name];
             const cityName = province?.name || '';
             const areaName = meta.kind === 'area' ? meta.name : province?.area || '';
@@ -1663,8 +1683,11 @@ const EUGame3D = {
         if (!this._canInteract()) return this.hud.toast(this._T('action.notYourTurn', null, 'Сейчас действие недоступно: ход не ваш'));
         if (spec.strict && !spec.areas.length) return this.hud.toast(this._T('pick.none', null, 'Сейчас нет ни одной подходящей области'));
         const selectedArea = this.selectedArea || (this.selected && this.map.provinceByName[this.selected]?.area) || '';
-        // Explore and Colonize know every legal Area: another selected one is not a target.
-        if (selectedArea && (!spec.strict || spec.areas.some(a => String(a).toLowerCase() === selectedArea.toLowerCase()))) {
+        // An Area left selected from earlier is the target only if the order can go there.
+        const same = a => String(a).toLowerCase() === selectedArea.toLowerCase();
+        const fits = spec.strict ? spec.areas.some(same) : !['declareWar', 'fabricate'].includes(act)
+            || (this.view.sieges?.provinces || []).some(p => same(p.area) && p.owner && p.owner !== this.player);
+        if (selectedArea && fits) {
             const label = EUPresentation.area(selectedArea);
             const ask = EUI18n.lang === 'en' ? `Confirm: ${label} for ${spec.label}` : `Подтвердите: ${label} — ${spec.label}`;
             this._mapConfirm(this.selected || selectedArea, ask, () => this._runAreaAct(act, selectedArea));
@@ -2046,6 +2069,7 @@ const EUGame3D = {
             if (power?.bonus) return this.hud.openIncomePowerChoice?.(power);
             return this.client.send({ t: 'collect' });
         }
+        if (action === 'phase' && this.view.phase === 'over') return this.hud.openFinal?.(this.view);
         if (action === 'phase') return this.client.send({ t: this.view.turn?.phase === 'peace' ? this.view.peace?.phaseCommand || 'peaceStep' : 'nextPhase' });
         if (action === 'pass') return this._order({ t: 'pass' });
         if (action === 'explore') {

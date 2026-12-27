@@ -308,6 +308,7 @@ const EUHud = {
             if (this._els.dialog.classList && this._els.dialog.classList.remove) this._els.dialog.classList.remove('mission-tree-wide', 'realm-dossier-wide');
             this._missionEdges = null;
             this._dialogCard = null; this._dialogKind = null;
+            if (this._onDomSync) this._onDomSync();
             if (this._lastFocus && this._lastFocus.isConnected) this._lastFocus.focus();
         });
         this._els.dialog.addEventListener('click', event => { if (event.target === this._els.dialog) this.closeDialog(); });
@@ -1724,6 +1725,24 @@ const EUHud = {
         // Purely narrative text: no map links, no glossary terms — a hint here
         // would pretend the prose carries rules it does not.
         this._els.dialogBody.innerHTML = `<div class="help-content"><span class="eyebrow">${P.esc(L('lobby.background'))}</span><h2 id="eu-dialog-title">${P.esc(sc.id)} · ${P.esc(P.scenarioShortTitle ? P.scenarioShortTitle(sc.id, sc.title) : P.scenario(sc.id, sc.title))}</h2><div class="rules-text">${paras.length ? paras.map(x => `<p>${P.rich(x, { map: false, terms: false })}</p>`).join('') : `<p>${P.esc(L('lobby.backgroundEmpty'))}</p>`}</div></div>`;
+        if (!this._els.dialog.open) this._els.dialog.showModal();
+    },
+    _finalWinners(view) {
+        const f = view?.final, names = (f?.winners || []).map(seat => EUPresentation.realm(f.rows.find(r => r.seat === seat)?.realm || ''));
+        return t(names.length > 1 ? 'final.winners' : 'final.winner', { who: names.join(', ') || t('final.nobody') });
+    },
+    /** The Final Scoring (§4.7) as the table counted it: `view.final`, only printed here. */
+    openFinal(view) {
+        const f = view && view.final, P = EUPresentation;
+        if (!f || !this._els.dialog || !this._els.dialogBody) return;
+        const word = (key, id) => { const k = `final.${key}.${id}`, text = t(k); return text === k ? id : text; };
+        this._dialogCard = null; this._dialogKind = null;
+        this._els.dialogBody.innerHTML = `<div class="help-content realm-window final-window"><span class="eyebrow">${P.esc(word('reason', f.reason))}</span>
+            <h2 id="eu-dialog-title">${P.esc(t('final.title'))}</h2><p><b>${P.esc(this._finalWinners(view))}</b></p>
+            <table class="final-table"><thead><tr>${['place', 'realm', 'track', 'parts', 'prestige', 'monarch', 'ducats'].map(k => `<th>${P.esc(t('final.col.' + k))}</th>`).join('')}</tr></thead>
+            <tbody>${f.rows.map((row, i) => `<tr${(f.winners || []).includes(row.seat) ? ' class="win"' : ''}><td>${i + 1}</td><td>${P.esc(P.realm(row.realm))}</td><td>${row.track}</td>
+                <td>${Object.entries(row.parts || {}).filter(([, n]) => n).map(([k, n]) => `${P.esc(word('part', k))}: ${n}`).join(' · ')}</td>
+                <td><b>${row.prestige}</b></td><td>${row.monarch}</td><td>${row.ducats}</td></tr>`).join('')}</tbody></table></div>`;
         if (!this._els.dialog.open) this._els.dialog.showModal();
     },
     /** «ВСЕ изменения в подготовке этого сценария»: merged record vs the base page. */
@@ -3862,7 +3881,7 @@ const EUHud = {
             const matches = selects.flatMap(el => {
                 const key = el.dataset.contentTarget || el.closest('[data-action-field]')?.dataset.actionField;
                 const id = targets.find(t => t.key === key)?.options?.[name];
-                return id != null && Array.from(el.options).some(option => option.value === id) ? [{ el, id }] : [];
+                return id != null && Array.from(el.options).some(option => option.value === id && !option.disabled) ? [{ el, id }] : [];
             });
             const field = matches.find(item => !item.el.value) || matches[0];
             if (!field) continue;
@@ -4146,6 +4165,12 @@ const EUHud = {
         this._actions.phase.innerHTML = (phase === 'peace' ? this._view?.peace?.stepLabel || L('peace.step') : next[phase] || L('controls.phase')) + EUPresentation.icon('arrow');
         if (this._actions.phase.classList) this._actions.phase.classList.toggle('primary', !this._actions.phase.disabled && !canCollect);
         this._actions.phase.title = phase === 'draw' && unpaid ? L('controls.phaseDraw') : L('controls.phaseTitle');
+        const over = this._view?.phase === 'over';
+        if (over) {
+            set('phase', true, true, L('final.title'));
+            this._actions.phase.innerHTML = EUPresentation.esc(L('final.title')) + EUPresentation.icon('crown');
+            if (this._actions.phase.classList) this._actions.phase.classList.toggle('primary', true);
+        }
         const ownBattle = (this._view?.battles || []).find(b => b.open && b.mine);
         const title = {
             draw: unpaid ? L('prompt.drawUnpaid') : this._drawTaken ? L('prompt.drawTaken') : L('prompt.drawReady'),
@@ -4165,8 +4190,8 @@ const EUHud = {
             title.draw = f.stage === 'missions' ? (f.canFinishMissions ? 'Выберите миссии' : 'Ожидание игроков') : (f.stage === 'settle' || (f.canKeep && !f.canChoose)) ? (unpaid ? 'Выберите карты' : 'Ожидание игроков') : (f.canChoose ? 'Выберите колоду' : 'Ожидание выбора колоды');
             note.draw = f.stage === 'missions' ? 'При желании замените миссии и подтвердите выбор.' : (f.stage === 'settle' || (f.canKeep && !f.canChoose)) ? (f.initial ? 'До четырёх карт бесплатно; остальных назначьте или сбросьте.' : 'Оставьте или сбросьте карты; игра продолжится автоматически.') : f.parallel ? 'Игроки выбирают колоды одновременно.' : 'Карты раздаются по очереди; выберите колоду рядом.';
         }
-        const pt = this.root.querySelector('[data-prompt-title]'); if (pt) pt.textContent = title[phase] || 'Подготовка кампании';
-        const pn = this.root.querySelector('[data-prompt-note]'); if (pn) pn.textContent = note[phase] || 'Соединяемся с игровым сервером.';
+        const pt = this.root.querySelector('[data-prompt-title]'); if (pt) pt.textContent = over ? L('final.over') : title[phase] || 'Подготовка кампании';
+        const pn = this.root.querySelector('[data-prompt-note]'); if (pn) pn.textContent = over ? this._finalWinners(this._view) : note[phase] || 'Соединяемся с игровым сервером.';
         const pi = this.root.querySelector('[data-prompt-icon]'); if (pi) pi.innerHTML = EUPresentation.icon(ownBattle ? 'swords' : phase === 'draw' ? 'cards' : phase === 'income' ? 'coin' : phase === 'action' ? 'crown' : 'book');
         if (this.root.classList) this.root.classList.toggle('your-turn', inMyAction);
         this._refreshActionDock();

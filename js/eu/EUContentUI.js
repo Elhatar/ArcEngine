@@ -118,6 +118,8 @@ const EUContentUI = {
             if (map.provinceByName[text]) return text;
             return Object.keys(map.provinceByName).find(name => name.toLocaleLowerCase() === text.toLocaleLowerCase()) || '';
         };
+        // How many of the fields may name one target; spent targets go grey in the rest.
+        const cap = c => c.count < 2 ? '' : c.limits ? ` data-target-cap="${esc(JSON.stringify(c.limits))}"` : c.repeated === false ? ' data-target-cap="1"' : '';
         const targetOptions = c => c.options.map(o => {
             const raw = c.labels && c.labels[o] ? this._entity(c.labels[o]) : this._entity(o);
             const plain = c.labels && c.labels[o] ? (this._entity(c.labels[o]) !== c.labels[o] ? this._entity(c.labels[o]) : c.labels[o]) : this._entity(o);
@@ -153,7 +155,7 @@ const EUContentUI = {
                     const echo = label && (label === shownText || (variants.length === 1 && label === String(v.label || '')));
                     const goal = c.goal ? fmt(c.goal) : '';
                     return `<div class="content-targets" ${c.when ? `data-content-when="${esc(c.when.key)}" data-content-when-value="${esc(c.when.value)}"` : ''}><span class="ct-goal">${goal || (echo ? '' : fmt(c.label))}</span>${Array.from({ length: c.count }, (_, n) =>
-                    `<label><span class="ct-key">${c.count > 1 ? `Цель ${n + 1}` : 'Цель'}</span><select data-content-target="${esc(c.key)}" ${index ? 'disabled' : ''} ${!c.optional || n < (c.minimum || 0) ? 'required' : ''}>
+                    `<label><span class="ct-key">${c.count > 1 ? `Цель ${n + 1}` : 'Цель'}</span><select data-content-target="${esc(c.key)}"${cap(c)} ${index ? 'disabled' : ''} ${!c.optional || n < (c.minimum || 0) ? 'required' : ''}>
                     ${c.optional || c.options.length > 1 ? `<option value="">${c.optional ? 'Не выбирать' : 'Выберите…'}</option>` : ''}
                     ${targetOptions(c)}</select></label>`).join('')}
                     ${!c.count ? '<small>Нет применимых целей.</small>' : ''}</div>`;
@@ -637,6 +639,15 @@ const EUContentUI = {
                         for (const input of target.querySelectorAll('select, input')) input.disabled = field.hidden || target.hidden;
                     }
                     for (const object of field.querySelectorAll('[data-action-kind="optionalObject"]')) { const enabled=object.querySelector('[data-action-enabled]'); for (const input of object.querySelector('[data-action-group]').querySelectorAll('select, input')) input.disabled=field.hidden||enabled.disabled||!enabled.checked; }
+                }
+                const capped = Array.from(form.querySelectorAll('[data-target-cap]')).filter(input => !input.disabled);
+                for (const select of capped) {
+                    const limit = JSON.parse(select.dataset.targetCap);
+                    const others = capped.filter(o => o !== select && o.dataset.contentTarget === select.dataset.contentTarget).map(o => o.value);
+                    for (const option of Array.from(select.options)) {
+                        const max = typeof limit === 'number' ? limit : limit[option.value];
+                        option.disabled = !!option.value && max != null && others.filter(v => v === option.value).length >= max;
+                    }
                 }
                 // A map-driven decision submits itself the moment every required
                 // target has a value — the confirm click lives in the chip.
