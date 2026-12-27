@@ -56,7 +56,6 @@ const FSShipWorlds = {
     layoutOf(name, tile) {
         const own = tile && this.LAYOUT[tile];
         if (own) return own;
-        if (/sunken/i.test(name || '')) return this.LAYOUT['9B'];
         return /hive|leviathan/i.test(name || '') ? this.LAYOUT['15A'] : this.LAYOUT['9A'];
     },
 

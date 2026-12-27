@@ -29,7 +29,7 @@ function fsDieColor(face) {
     })[face] || '#5c6470';
 }
 
-// Individually art-directed surface recipes for the 91 unique world names in
+// Individually art-directed surface recipes for the 90 unique world names in
 // the system sheets. Tile-scoped overrides are used where a repeated name has
 // a different illustration (notably Grindis and the two Leviathan views).
 // The last fields place and orient each landmark; neither faction nor resource
@@ -71,10 +71,10 @@ const FS_PLANET_PROFILES = Object.freeze({
     'gelida': fsPlanetRecipe('gas','#347caa','#d9eced','#a5d0d7','#102944','#f5f4ec','giant-bands',.42,.48,-.48),
     'zaridge': fsPlanetRecipe('terran','#18516b','#cfcea8','#748a54','#091b29','#bedbe0','three-continents',.54,.5,.16),
     'the vault of st antounus': fsPlanetRecipe('rocky','#665045','#d0b278','#aa7752','#17151a','#e5a45c','folded-crater',.52,.5,.3),
-    'emilien': fsPlanetRecipe('craftworld','#43382f','#b8a88c','#776653','#100d10','#f0a23a','wraithbone-spine',.5,.48,-.5),
+    'iyanden': fsPlanetRecipe('craftworld','#43382f','#b8a88c','#776653','#100d10','#f0a23a','wraithbone-spine',.5,.48,-.5),
     'lycium': fsPlanetRecipe('rocky','#514c44','#ded7c7','#999084','#17171a','#e8e0d0','ash-ribbon',.52,.52,-.35),
     'isgil': fsPlanetRecipe('rocky','#67503e','#dbbd8d','#a4865a','#1a1717','#e6cf9f','dry-folds',.47,.48,-.72),
-    'sunken': fsPlanetRecipe('craftworld','#3f3835','#b3a894','#6f655a','#0f0e12','#eb9a3c','wraithbone-branches',.51,.48,.28),
+    '9b iyanden': fsPlanetRecipe('craftworld','#3f3835','#b3a894','#6f655a','#0f0e12','#eb9a3c','wraithbone-branches',.51,.48,.28),
     'carrion': fsPlanetRecipe('rocky','#755e43','#d8c197','#aa8f68','#201b19','#e2cba2','sand-arcs',.47,.47,-.28),
     'andelis': fsPlanetRecipe('ringed','#394b54','#b5a48b','#746f61','#111820','#c9c4b3','industrial-ring',.53,.5,-.3),
     'aelonia': fsPlanetRecipe('terran','#174869','#d4ddce','#7f925c','#071725','#cae2e1','coastal-shelves',.47,.5,.34),
@@ -1482,7 +1482,7 @@ const FSView = {
         const exact = {
             'alco': 'hive', 'hiveo': 'hive', 'grindis': 'hive', 'gorm': 'hive',
             'st antouns dock': 'hive', 'xana ii': 'hive',
-            'emilien': 'craftworld', 'sunken': 'craftworld',
+            'iyanden': 'craftworld',
             'hive fleet leviathan': 'bioship',
             'darutha': 'organic', 'gowarga': 'organic', 'ymnirn': 'organic',
             'brimth': 'organic', 'golloch': 'organic', 'luddry': 'organic',
@@ -1497,7 +1497,7 @@ const FSView = {
         if (exact[n]) return exact[n];
         if (/hive|city|dock|goliath/.test(n)) return 'hive';
         if (/leviathan|bioship|mothership|living ship/.test(n)) return 'bioship';
-        if (/craftworld|eldar|sunken|emilien/.test(n)) return 'craftworld';
+        if (/craftworld|eldar|iyanden/.test(n)) return 'craftworld';
         if (/dwarf|moon|minor|small|asteroid/.test(n)) return 'dwarf';
         if (/gas|giant|jupiter|saturn|tempest|vigilus|shroud/.test(n)) return 'gas';
         if (/ice|frost|crucible|fenris|dysunn|zandirea|gelida/.test(n)) return 'ice';
@@ -3110,13 +3110,13 @@ const FSView = {
     isShipWorld(name, world) {
         if (world && (world.kind === 'ship' || world.ship === true
             || world.type === 'craftworld' || world.type === 'bioship')) return true;
-        return /hive fleet|hive ship|craftworld|world ship|leviathan|^sunken$|^emilien$/i.test(name || '');
+        return /hive fleet|hive ship|craftworld|world ship|leviathan|^iyanden$/i.test(name || '');
     },
 
     // The paint of a ship-world: its face, the walls of the slab and the dossier.
     shipWorldMaterials(view, surface, materialKey, name, world, tile) {
         const profile = fsPlanetProfile(name, tile) || fsPlanetProfile(
-            this.worldType(name, world, tile) === 'bioship' ? 'hive fleet leviathan' : 'emilien');
+            this.worldType(name, world, tile) === 'bioship' ? 'hive fleet leviathan' : 'iyanden');
         const texture = (label, w, h, draw) => {
             const tex = new BABYLON.DynamicTexture('fs-ship-' + label + '-' + materialKey, { width: w, height: h }, view.scene, true);
             draw(/** @type {any} */ (tex.getContext()));

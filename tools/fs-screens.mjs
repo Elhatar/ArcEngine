@@ -7968,8 +7968,7 @@ screen('ship-world-1', 'корабль-улей и крафтворлд — пл
         // The names, the types and the paint: a silhouette of its own, lamps, a dossier.
         const expected = {
             'Hive Fleet Leviathan': 'bioship',
-            'Sunken': 'craftworld',
-            'Emilien': 'craftworld',
+            'Iyanden': 'craftworld',
         };
         for (const [name, type] of Object.entries(expected)) {
             if (!FS_VIEW.isShipWorld(name, { assets: [] })) return name + ' не признан миром-кораблём';
@@ -7999,7 +7998,7 @@ screen('ship-world-1', 'корабль-улей и крафтворлд — пл
         if (!placed.mesh.isPickable) return 'корабль не нажимается';
         if (!placed.layers.some(m => m.name.startsWith('fs-world-body'))) return 'у корабля нет борта';
         const FS_SHIPS = vm.runInContext('FSShipWorlds', ctx);
-        for (const [name, tile] of [['Hive Fleet Leviathan', '15A'], ['Hive Fleet Leviathan', '15B'], ['Emilien', '9A'], ['Sunken', '9B']]) {
+        for (const [name, tile] of [['Hive Fleet Leviathan', '15A'], ['Hive Fleet Leviathan', '15B'], ['Iyanden', '9A'], ['Iyanden', '9B']]) {
             const strips = FS_SHIPS.strips(name, tile), half = FS_VIEW.TILE / 4;
             for (const strip of strips) for (const [x, y] of strip.spine) {
                 if (Math.abs(x) > half || y < -half + 8 || y > half + 8) return tile + ': корабль вылез из своего сектора (' + x.toFixed(1) + ', ' + y.toFixed(1) + ')';

@@ -8532,10 +8532,10 @@ rule('three-faction-home', 'домашние тайлы 9A/B, 12A/B и 14A/B: м
     // Names marked ? in the reference are compared with the current reading,
     // not asserted as independently verified spellings.
     const cases = [
-        ['9A', 'эльдары', [['TL', 'Emilien', 1, 3, ['cache', 'prosperity'], true],
+        ['9A', 'эльдары', [['TL', 'Iyanden', 1, 3, ['cache', 'prosperity'], true],
             ['TR', 'Lycium', 2, 4, [], true], ['BL', null], ['BR', null]]],
         ['9B', 'эльдары', [['TL', 'Isgil', 2, 4, [], true], ['TR', null], ['BL', null],
-            ['BR', 'Sunken', 1, 3, ['cache', 'prosperity'], true]]],
+            ['BR', 'Iyanden', 1, 3, ['cache', 'prosperity'], true]]],
         ['12A', 'космодесант-хаоса', [['TL', 'Ayotun', 1, 3, ['reinforcement'], false],
             ['TR', 'Caerfridous', 1, 3, ['cache'], true], ['BL', 'Quiris', 1, 4, [], true], ['BR', null]]],
         ['12B', 'космодесант-хаоса', [['TL', 'Gormine', 0, 4, ['forge'], false],
