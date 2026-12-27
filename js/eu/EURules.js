@@ -18200,8 +18200,7 @@ function scriptSelectForEffect(state, task) {
     if (s.op === 'influence') rows = rows.filter(r => s.amount < 0 || s.amount === 'all'
         ? influenceIn(mat || {}, r.id) > 0
         : !EUGeography.area(r.id, state)?.distant && !EUGeography.area(r.id, state)?.territory
-            && influenceIn(mat || {}, r.id) < EURulesData.DIPLO.INFLUENCE_MAX
-            && (scriptTownRows(state).some(t => t.kind === 'vassal' && t.area === r.id) || EUNpr.realms(state).some(n => EUNpr.isNpr(state, n.id) && EUNpr.provinces(state, n.id).some(t => t.area === r.id))));
+            && influenceIn(mat || {}, r.id) < EURulesData.DIPLO.INFLUENCE_MAX);
     if (s.op === 'expand') rows = rows.filter(r => !(tradeTable(state).expanded || []).includes(r.id));
     if (s.op === 'develop') rows = rows.filter(r => (r.token.size || r.token.type) !== 'large');
     if (s.op === 'war') rows = rows.filter(r => scriptWarAllowed(state, task.who, r.id, s));
@@ -21313,6 +21312,14 @@ function scriptSpecialAnswer(state, q, cmd) {
     if (!result.ok) throw new Error(result.reason);
     return true;
 }
+/** Russian plural for a count: 1 → one, 2–4 → few, 5+ → many. */
+function plural(n, one, few, many) {
+    const d = Math.abs(n) % 100, last = d % 10;
+    if (d > 10 && d < 20) return many;
+    if (last === 1) return one;
+    if (last >= 2 && last <= 4) return few;
+    return many;
+}
 /** What the player puts on the map for a target step, written out in full:
  * how many, where, and how many may go into one place. */
 function scriptTargetGoal(step, count, short, q) {
@@ -21322,12 +21329,12 @@ function scriptTargetGoal(step, count, short, q) {
     const n = Number(count) || 0;
     if (step.op === 'unrest') {
         const where = areas.length ? ' в области ' + areas.join(', ') : owner ? ' в городах державы ' + owner : '';
-        return `Положите ${n} ${n === 1 ? 'беспорядок' : 'беспорядка'} в ${n === 1 ? 'один город' : n + ' разных ' + (n < 5 ? 'города' : 'городов')}${where}. Отметьте города на карте.`;
+        return `Положите ${n} ${plural(n, 'беспорядок', 'беспорядка', 'беспорядков')} в ${n === 1 ? 'один город' : n + ' разных ' + plural(n, 'города', 'города', 'городов')}${where}. Отметьте города на карте.`;
     }
     if (step.op === 'influence') {
         const where = owner ? 'в областях, принадлежащих державе ' + owner : areas.length ? 'в областях ' + areas.join(', ') : 'в областях';
         const limits = (q?.choices || []).map(c => c.limit != null ? `${c.id} — не больше ${c.limit}` : c.id).join('; ');
-        return `Положите ${n} ${n === 1 ? 'жетон влияния' : 'жетонов влияния'} ${where}. Можно несколько в одну область, но не больше лимита: ${limits}. Отметьте области на карте.`;
+        return `Положите ${n} ${plural(n, 'жетон влияния', 'жетона влияния', 'жетонов влияния')} ${where}. Можно несколько в одну область, но не больше лимита: ${limits}. Отметьте области на карте.`;
     }
     return `Выберите на карте: ${n}${owner ? ' в державе ' + owner : areas.length ? ' в областях ' + areas.join(', ') : ''}`;
 }
