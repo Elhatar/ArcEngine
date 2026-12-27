@@ -158,19 +158,20 @@ function pickFirstMissions(P, state, seat) {
 
 const S2_REALMS = ['ottomans', 'france', 'castile', 'england', 'austria', 'poland'];
 
-test('Торговая колода: S2-01 убирает † (но не *), S1-01 убирает и †, и *', () => {
+test('Торговая колода: S2-01 убирает † (но не *), S1-01 убирает и †, и *; дальние карты отложены по §12.6', () => {
     const P = page();
     const allCards = P.All.trade.cards;
     const byId = new Map(allCards.map(c => [c.id, c]));
 
     const s2 = started(P, 'S2-01', S2_REALMS);
-    assert.equal(s2.tradeDeck.draw.length, allCards.filter(c => !c.dagger).length);
-    assert.ok(s2.tradeDeck.draw.every(id => !byId.get(id).dagger));
-    assert.ok(s2.tradeDeck.draw.some(id => byId.get(id).star), 'S2-01 не трогает *');
+    assert.equal(s2.tradeDeck.draw.length, allCards.filter(c => !c.dagger && !c.distant).length);
+    assert.ok(s2.tradeDeck.draw.every(id => !byId.get(id).dagger && !byId.get(id).distant));
+    assert.ok(s2.tradeDeck.draw.some(id => byId.get(id).star), 'S2-01 не трогает * с бледным номером (Tea)');
+    assert.ok(s2.tradeDeck.setAside.includes('T20-1'), 'Рабы (насыщенные 2,3) отложены до первого Claim на дальнем континенте');
 
     const s1 = started(P, 'S1-01', ['france', 'castile', 'england', 'austria']);
-    assert.equal(s1.tradeDeck.draw.length, allCards.filter(c => !c.dagger && !c.star).length);
-    assert.ok(s1.tradeDeck.draw.every(id => !byId.get(id).dagger && !byId.get(id).star));
+    assert.equal(s1.tradeDeck.draw.length, allCards.filter(c => !c.dagger && !c.star && !c.distant).length);
+    assert.ok(s1.tradeDeck.draw.every(id => !byId.get(id).dagger && !byId.get(id).star && !byId.get(id).distant));
 
     // Unnamed table: the full 44-card deck, as always.
     const open = started(P, '', ['france', 'castile', 'england', 'austria']);

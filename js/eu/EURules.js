@@ -2767,7 +2767,7 @@ EURules.setupChangeBullets = function (sc, base) {
     if (sc.rules?.noMissions) out.push('Миссий нет ни у кого.');
     if (sc.rules?.noMilestones) out.push('Майлстоунов нет.');
     if (sc.rules?.noPlusOneEvent) out.push('Без события «+1»: на дисплее ровно по числу держав за столом.');
-    if (sc.tradeDeck && (sc.tradeDeck.dagger || sc.tradeDeck.star)) out.push('Торговая колода: отложены карты с пометками ' + [sc.tradeDeck.dagger && '†', sc.tradeDeck.star && '*'].filter(Boolean).join(' и ') + ' (возвращаются по §12.6).');
+    if (sc.tradeDeck && (sc.tradeDeck.dagger || sc.tradeDeck.star)) out.push('Торговая колода: отложены карты с пометками ' + [sc.tradeDeck.dagger && '†', sc.tradeDeck.star && '*'].filter(Boolean).join(' и ') + ' и карты с насыщенными номерами континентов (возвращаются по §12.6, когда их континент открыт).');
     for (const key of ['tradeRemove', 'tradeSetAside', 'tradeKeep']) {
         const now = (sc.rules || {})[key], was = base && base.rules && base.rules[key];
         if (now?.length && !same(now, was)) out.push('Торговые карты: ' + { tradeRemove: 'убраны навсегда', tradeSetAside: 'отложены на старте', tradeKeep: 'оставлены в колоде' }[key] + ' — ' + short(now) + '.');
@@ -25125,6 +25125,14 @@ function newTradeDeck(state) {
             if (!marks || (rules && rules.tradeAllInPlay)) return true;
             const c = byId.get(id);
             if ((c.continents || []).some(n => rules && rules.tradeReturn && rules.tradeReturn.includes(n))) return true;
+            // §12.1/§12.6: cards printed with SATURATED (non semi-transparent)
+            // Continent numbers are not dealt into the starting Trade Deck —
+            // they shuffle in when that Continent's first Claim/DNPR token
+            // lands (openDistantTrade). Verified card by card against the
+            // printed sheet: every such card's non-grey nodes sit on the
+            // Distant Continents board (Slaves, Dyes, Gold, Spices…), while
+            // the pale-numbered cards all trade from Europe from Round 1.
+            if (c && c.distant) return false;
             return !(c && ((marks.dagger && c.dagger) || (marks.star && c.star)));
         });
     // §12.6 "Distant Trade": set-aside cards stay available to shuffle back in;

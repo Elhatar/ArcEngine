@@ -29753,6 +29753,7 @@ const EU_DATA = {
           ],
           "dagger": true,
           "star": false,
+          "distant": true,
           "gold": false,
           "slaves": false,
           "rows": [
@@ -29860,6 +29861,7 @@ const EU_DATA = {
           ],
           "dagger": true,
           "star": false,
+          "distant": true,
           "gold": false,
           "slaves": false,
           "rows": [
@@ -30140,6 +30142,7 @@ const EU_DATA = {
           ],
           "dagger": true,
           "star": false,
+          "distant": true,
           "gold": false,
           "slaves": false,
           "rows": [
@@ -30272,6 +30275,7 @@ const EU_DATA = {
           ],
           "dagger": false,
           "star": false,
+          "distant": true,
           "gold": false,
           "slaves": false,
           "rows": [
@@ -30807,6 +30811,7 @@ const EU_DATA = {
           ],
           "dagger": false,
           "star": true,
+          "distant": true,
           "gold": false,
           "slaves": false,
           "rows": [
@@ -31076,6 +31081,7 @@ const EU_DATA = {
           ],
           "dagger": false,
           "star": false,
+          "distant": true,
           "gold": true,
           "slaves": false,
           "rows": [
@@ -31213,6 +31219,7 @@ const EU_DATA = {
           ],
           "dagger": true,
           "star": false,
+          "distant": true,
           "gold": true,
           "slaves": false,
           "rows": [
@@ -31340,6 +31347,7 @@ const EU_DATA = {
           ],
           "dagger": true,
           "star": false,
+          "distant": true,
           "gold": true,
           "slaves": false,
           "rows": [
@@ -31759,6 +31767,7 @@ const EU_DATA = {
           ],
           "dagger": false,
           "star": false,
+          "distant": true,
           "gold": false,
           "slaves": false,
           "rows": [
@@ -32325,6 +32334,7 @@ const EU_DATA = {
           ],
           "dagger": true,
           "star": false,
+          "distant": true,
           "gold": false,
           "slaves": false,
           "rows": [
@@ -33416,6 +33426,7 @@ const EU_DATA = {
           ],
           "dagger": false,
           "star": true,
+          "distant": true,
           "gold": false,
           "slaves": false,
           "rows": [
@@ -33555,6 +33566,7 @@ const EU_DATA = {
           ],
           "dagger": false,
           "star": true,
+          "distant": true,
           "gold": false,
           "slaves": false,
           "rows": [
@@ -33694,6 +33706,7 @@ const EU_DATA = {
           ],
           "dagger": false,
           "star": false,
+          "distant": true,
           "gold": false,
           "slaves": true,
           "rows": [
@@ -33845,6 +33858,7 @@ const EU_DATA = {
           ],
           "dagger": false,
           "star": false,
+          "distant": true,
           "gold": false,
           "slaves": false,
           "rows": [
@@ -33989,6 +34003,7 @@ const EU_DATA = {
           ],
           "dagger": true,
           "star": false,
+          "distant": true,
           "gold": false,
           "slaves": false,
           "rows": [
@@ -34381,6 +34396,7 @@ const EU_DATA = {
           ],
           "dagger": true,
           "star": false,
+          "distant": true,
           "gold": false,
           "slaves": false,
           "rows": [
