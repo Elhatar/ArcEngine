@@ -9,7 +9,7 @@
 // only the half next to an explored room is shown, LEDs turn yellow when the corridor has noise.
 
 import { buildCharacter, buildIntruder, buildBody, flatMat } from './characters.js';
-import { loadOriginalModel, originalModelMesh } from './intruder-models.js';
+import { MODEL_SOURCES, loadOriginalModel, modelKey, originalModelMesh } from './intruder-models.js';
 import { characterParts } from '../shared/appearance.mjs';
 import { TUNE, doorSpec } from './tuning.js';
 import * as Snd from './sound.js';
@@ -5604,14 +5604,22 @@ export class Scene3D {
                     this.shadows.addShadowCaster(m);
                     m.isPickable = true; m.metadata = Object.assign({}, m.metadata, { intruder: it.uid, roomId: it.room });
                 }
-                const loading = loadOriginalModel(it.type);
+                const model = modelKey(it.type, it.uid), loading = loadOriginalModel(model);
+                // The rough stand-in is shown only if the miniature cannot be loaded: until then it
+                // stays invisible (yet clickable), so a figure never flashes as a pile of boxes.
+                const standIn = loading ? n.root.getChildMeshes().filter(m => m !== n.label) : [];
+                for (const m of standIn) m.visibility = 0;
                 if (loading) loading.then(data => {
-                    if (!data || this.intr[it.uid] !== n || n.root.isDisposed()) return;
-                    const mesh = originalModelMesh(S, it.type, data);
+                    if (this.intr[it.uid] !== n || n.root.isDisposed()) return;
+                    if (!data) { for (const m of standIn) m.visibility = 1; return; }
+                    const mesh = originalModelMesh(S, model, data);
                     for (const oldMesh of n.root.getChildMeshes()) {
                         if (oldMesh === n.label) continue;
                         this.shadows.removeShadowCaster(oldMesh); oldMesh.dispose();
                     }
+                    // The stand-in scales its root to fit; a miniature is already at table size.
+                    n.root.scaling.setAll(1);
+                    n.label.position.y = Math.max(3, MODEL_SOURCES[model].height + 0.6);
                     mesh.parent=n.root; mesh.isPickable=true; mesh.metadata={intruder:it.uid,roomId:n.room};
                     this.shadows.addShadowCaster(mesh);
                 });
