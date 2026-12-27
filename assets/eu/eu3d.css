@@ -310,7 +310,7 @@ kbd { font: 9px var(--sans); border: 1px solid #929b8647; color: #b3bba5; min-wi
 .realm-compact-relations > small { display: block; margin-top: 8px; color: #b6b9ad; font-size: 10px; line-height: 1.5; }
 .realm-compact-relations .dossier-chip { display: inline-flex; }
 .realm-compact-cities .area-city-list { max-height: 220px; overflow: auto; }
-.cb-ally { background: var(--bc, #23576b); border-color: #9ad8eb; color: #e6f8ff; cursor: pointer; }
+.cb-ally { background: var(--bc, #23576b); border-color: #9ad8eb; color: #e6f8ff; cursor: default; pointer-events: none; }
 .city-coat,[data-city-realm] { cursor: pointer; }
 .cb-ally.mine { background: #225e3c; border-color: #8ee6b0; color: #e2ffec; }
 .atlas-label.off-limits { opacity: .55; }
