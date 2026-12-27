@@ -1218,6 +1218,25 @@ const EUGame3D = {
         }
     },
 
+    /** Every place already filled in a pending target form is marked on the map
+     * at once, so a pick is visible before (and without) the server's answer. */
+    _syncPickedMarks() {
+        const root = this.hud && this.hud.root;
+        if (!root || !root.querySelectorAll || !this.world || !this.world.setPickedMarks) return;
+        const items = [];
+        for (const select of root.querySelectorAll('[data-content-target],select[data-action-value]')) {
+            if (select.disabled || select.closest('[hidden]') || !select.value) continue;
+            const option = select.options && select.options[select.selectedIndex];
+            if (!option || !option.value || !option.dataset) continue;
+            if (option.dataset.mapArea) items.push({ kind: 'area', name: option.dataset.mapArea });
+            else if (option.dataset.mapName) items.push({ kind: 'province', name: option.dataset.mapName });
+        }
+        const key = JSON.stringify(items);
+        if (key === this._pickedKey) return;
+        this._pickedKey = key;
+        this.world.setPickedMarks(items);
+    },
+
     _syncGenericMapTargets() {
         const root = this.hud && this.hud.root;
         if (!root || !root.querySelectorAll) return;
@@ -1262,6 +1281,8 @@ const EUGame3D = {
             areas: [...field.areas].sort(), realms: [...field.realms].sort(), options: field.targets[0].options })), [...names].sort()]);
         this._genericMapKey = key;
         this._genericMapTargets = fields.length ? { fields, names } : null;
+        if (root.addEventListener && !this._pickedListening) { this._pickedListening = true; root.addEventListener('change', () => this._syncPickedMarks()); }
+        this._syncPickedMarks();
         const mapKeys = [...(this._eventMapTargets?.targets || []).map(t => t.key), ...fields.map(f => f.targets[0].key)];
         if (this.hud.setMapTargetFields) this.hud.setMapTargetFields(mapKeys);
         if (key !== old) {
@@ -1361,7 +1382,7 @@ const EUGame3D = {
         const ask = EUI18n.lang === 'en' ? `Confirm: ${text}` : `Подтвердите: ${text}`;
         this._mapConfirm(logical, ask, () => {
             const ok = this.hud.pickEventProvince?.(logical, candidate.decision, candidate.targets, candidate.command, candidate.id);
-            if (ok) this.hud.toast(EUI18n.lang === 'en' ? 'Target selected.' : 'Цель выбрана.');
+            if (ok) this.hud.toast(EUI18n.lang === 'en' ? 'Marked: ' + text : 'Отмечено: ' + text);
         });
         return true;
     },
@@ -1383,7 +1404,7 @@ const EUGame3D = {
             const cityName = EUPresentation.city(meta.name);
             const ask = EUI18n.lang === 'en' ? `Confirm: ${cityName}` : `Подтвердите: ${cityName}`;
             this._mapConfirm(meta.name, ask, () => {
-                if (this.hud.pickEventProvince?.(meta.name, this._eventMapTargets.decision, this._eventMapTargets.targets, this._eventMapTargets.command)) this.hud.toast('Цель выбрана.');
+                if (this.hud.pickEventProvince?.(meta.name, this._eventMapTargets.decision, this._eventMapTargets.targets, this._eventMapTargets.command)) this.hud.toast('Отмечено: ' + cityName);
                 else this.hud.toast('Выберите подходящий вариант события перед выбором города.');
             });
             return;

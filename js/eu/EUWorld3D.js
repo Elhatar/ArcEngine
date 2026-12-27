@@ -2890,6 +2890,33 @@ const EUWorld3D = {
         this._lastPose = '';
     },
 
+    /** Places the player has already picked for a pending target: a green ring
+     * on a city, a green Area outline. Independent of the highlight set, so the
+     * picks stay visible while the rest of the targets still pulse. */
+    setPickedMarks(items = []) {
+        (this._pickedMarks || []).forEach(mesh => mesh.dispose()); this._pickedMarks = [];
+        if (!this.scene || !this._map) return;
+        const color = '#6fdc8a', seen = new Set();
+        for (const item of items || []) {
+            const key = item.kind + ':' + item.name;
+            if (!item.name || seen.has(key)) continue;
+            seen.add(key);
+            if (item.kind === 'area') {
+                const outline = this._lines('picked:' + key, this._atlas.areas[item.name] || [], 37.5, color, .95);
+                if (outline) this._pickedMarks.push(outline);
+                continue;
+            }
+            const p = this._map.provinceByName[item.name];
+            if (!p) continue;
+            const ring = BABYLON.MeshBuilder.CreateTorus('pickedTarget', { diameter: 92, thickness: 6, tessellation: 32 }, this.scene);
+            ring.position.set(p.x, 37.5, p.z);
+            ring.material = this._mat('pickedGreen', color, true);
+            ring.material.alpha = .95;
+            ring.isPickable = false;
+            this._pickedMarks.push(ring);
+        }
+    },
+
     showNavalTargets(targets, source, opts = {}) {
         (this._navalMarks || []).forEach(mesh => mesh.dispose()); this._navalMarks = [];
         for (const lbl of this._navalLabels || []) if (lbl.el && lbl.el.remove) lbl.el.remove();
