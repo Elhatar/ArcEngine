@@ -1489,8 +1489,10 @@ const EUHud = {
         return sc?.rules?.realmNames?.[id] || EUPresentation.realm(id);
     },
     _playableScenarios() {
+        // QA scenarios (EUQaScenarios.js) appear only when the page is opened with ?qa=1.
+        const qa = typeof location !== 'undefined' && new URLSearchParams(location.search).get('qa') === '1';
         return typeof EU_DATA !== 'undefined' && EU_DATA.scenarios
-            ? EU_DATA.scenarios.scenarios.filter(s => /^S[1-4]-/.test(s.id)) : [];
+            ? EU_DATA.scenarios.scenarios.filter(s => /^S[1-4]-/.test(s.id) || (qa && s.qa === true)) : [];
     },
     _filteredScenarios(filter) {
         const active = filter !== undefined ? filter : this._scenarioFilter;

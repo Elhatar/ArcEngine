@@ -239,6 +239,10 @@ const EUPlayers = {
             const sc = typeof EURules !== 'undefined' && EURules.scenarioOf
                 ? EURules.scenarioOf(stateOrYear) : null;
             if (EUGeography.area(p.name, stateOrYear)?.territory) return false;
+            // A Province printed on the other Board side only (EU4/review/areas.md:
+            // AYDIN "Kütahya/нет" for 1618) is not in play here: ignored, not a typo.
+            const otherSide = Object.keys(EUGeography.book().years).some(y => EUGeography.province(p.name, Number(y)));
+            if (otherSide) return false;
             throw new Error(realm.id + ': неизвестная стартовая провинция ' + p.name);
         }).map(p => {
             const province = EUGeography.province(p.name, stateOrYear);
