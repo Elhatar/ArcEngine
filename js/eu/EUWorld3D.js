@@ -3135,7 +3135,7 @@ const EUWorld3D = {
     _refreshStandard(rec) {
         const t = rec.meta;
         rec.label.innerHTML = this._standardHtml(t);
-        rec.label.title = `${EUPresentation.realm(t.realm)} · ${t.type === 'navy' ? 'Флот' : 'Войско'} · ${t.type === 'navy' ? this.seaLabel(t.area) : t.area}`;
+        rec.label.title = `${EUPresentation.realm(t.realm)} · ${t.type === 'navy' ? 'Флот' : 'Войско'} · ${t.type === 'navy' ? this.seaLabel(t.area) : EUPresentation.area(t.area)}`;
         rec.label.setAttribute('aria-label', rec.label.title + ' · сила ' + (t.strength || t.count || 0));
         rec.label.classList.toggle('mine', !!t.mine);
         rec.label.classList.toggle('navy', t.type === 'navy');

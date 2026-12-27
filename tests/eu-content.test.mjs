@@ -94,6 +94,16 @@ test('Mission replacement is Draw-only, private, excludes completed cards and ac
     rejectedWithoutMutation(P, { t: 'swapMission', id, replacement: 'AUSTRIA-r01c01' });
 });
 
+test('354B: the forced answer of the player who takes the Event is followed by the Bots in the queue', () => {
+    const P = table(); P.s.turn.age = 3; P.s.eventDeck = { age: 3, draw: [], discard: [] };
+    P.s.mats[1].bot = P.s.mats[2].bot = true;
+    // Already on display: no Idea has to be replaced, so A holds no choice.
+    P.get('ideaDisplay')(P.s); P.s.ideas.display.adm[0] = 'ADM-IDEA-09';
+    P.s.eventDisplay = [{ id: '354B', faceUp: true, ducats: 0 }];
+    success(P.run({ t: 'takeEvent', event: '354B' }));
+    assert.equal(P.s.contentEvent, null, 'nobody is left to be asked');
+});
+
 test('views do not disclose opponent Missions, aside cards, Bot decks or face-down Event ids; viewing is pure', () => {
     const P = table();
     P.m.missions = [{ id: 'AUSTRIA-r01c08', scored: false }];

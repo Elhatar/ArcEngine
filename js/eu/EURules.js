@@ -22227,7 +22227,7 @@ function beginCollectiveEvent(state, card, slot, seat, cmd) {
         state.contentEvent.steps.push(...result.steps.map(s => ({ ...s, who: state.mats[recipient].id })));
     }
     if (!state.contentEvent.queue.length) return endCollectiveEvent(state, card);
-    const automatic = drainEventBots(state) || drainEventForced(state);
+    const automatic = drainEventQueue(state);
     return automatic || { ok: true, log: { kind: 'eventPending', data: { event: card.id, title: card.title, seat: state.contentEvent.queue[0] } } };
 }
 
@@ -22332,6 +22332,17 @@ function drainEventForced(state) {
     return null;
 }
 
+/** Bots and forced human answers alternate in one queue: a forced answer may be
+ * followed by a Bot, and the other way round. Stops at a free human choice. */
+function drainEventQueue(state) {
+    for (;;) {
+        const pending = state.contentEvent, before = pending?.queue?.length;
+        const result = drainEventBots(state) || drainEventForced(state);
+        if (result) return result;
+        if (state.contentEvent !== pending || pending?.queue?.length === before) return null;
+    }
+}
+
 EURules.add('answerEvent', {
     hint: 'ответить на свою часть общего события',
     fields: { event: 'string', reward: 'string', targets: 'object?', decision: 'int?', action: 'object?' },
@@ -22345,7 +22356,7 @@ EURules.add('answerEvent', {
         if (pending.queue[0] !== ctx.seat) return { ok: false, reason: 'сейчас решение принимает другой игрок' };
         const result = resolveEventAnswer(state, cmd);
         if (!result.ok || state.contentEvent !== pending) return result;
-        return drainEventBots(state) || drainEventForced(state) || { ok: true, log: { kind: 'eventPending', data: {
+        return drainEventQueue(state) || { ok: true, log: { kind: 'eventPending', data: {
             event: pending.id, title: eventById(pending.id).title, seat: pending.queue[0] } } };
     },
 });
