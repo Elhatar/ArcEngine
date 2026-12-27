@@ -1377,7 +1377,9 @@ const EUGame3D = {
             this._focusRealm(meta.id); return;
         }
         if (this._lobbyPickFromBoard(meta)) return;
-        if (pickReady && this._eventMapTargets && ['eventProvince', 'province'].includes(meta.kind) && this._eventMapTargets.names.has(meta.name)) {
+        // A highlighted target always answers a click, even after a text hint disarmed
+        // picking: the hint only means «look at that place» for places that are not targets.
+        if (this._eventMapTargets && ['eventProvince', 'province'].includes(meta.kind) && this._eventMapTargets.names.has(meta.name)) {
             const cityName = EUPresentation.city(meta.name);
             const ask = EUI18n.lang === 'en' ? `Confirm: ${cityName}` : `Подтвердите: ${cityName}`;
             this._mapConfirm(meta.name, ask, () => {
@@ -1386,7 +1388,7 @@ const EUGame3D = {
             });
             return;
         }
-        if (pickReady && this._genericMapTargets && ['eventProvince', 'province', 'area'].includes(meta.kind)) {
+        if (this._genericMapTargets && ['eventProvince', 'province', 'area'].includes(meta.kind)) {
             const province = meta.kind === 'area' ? this.map.provinces.find(p => String(p.area).toLowerCase() === String(meta.name).toLowerCase()) : this.map.provinceByName[meta.name];
             const cityName = province?.name || '';
             const areaName = meta.kind === 'area' ? meta.name : province?.area || '';
