@@ -1207,7 +1207,7 @@ const FS_DATA = {
     {
      "pos": "TL",
      "world": {
-      "name": "Alco",
+      "name": "Nicea",
       "materiel": 1,
       "capacity": 3,
       "assets": [
@@ -1227,7 +1227,7 @@ const FS_DATA = {
     {
      "pos": "BR",
      "world": {
-      "name": "Smgrna",
+      "name": "Smyrna",
       "materiel": 2,
       "capacity": 3,
       "assets": [],
@@ -1238,11 +1238,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TL",
-     "name": "Alco"
+     "name": "Nicea"
     },
     {
      "pos": "BR",
-     "name": "Smgrna"
+     "name": "Smyrna"
     }
    ]
   },
@@ -1253,7 +1253,7 @@ const FS_DATA = {
     {
      "pos": "TL",
      "world": {
-      "name": "Awoda",
+      "name": "Orb Theta-84",
       "materiel": 2,
       "capacity": 2,
       "assets": [
@@ -1273,7 +1273,7 @@ const FS_DATA = {
     {
      "pos": "BR",
      "world": {
-      "name": "Et Glor-Bh",
+      "name": "Pergoria",
       "materiel": 0,
       "capacity": 4,
       "assets": [
@@ -1286,11 +1286,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TL",
-     "name": "Awoda"
+     "name": "Orb Theta-84"
     },
     {
      "pos": "BR",
-     "name": "Et Glor-Bh"
+     "name": "Pergoria"
     }
    ]
   },
@@ -1301,7 +1301,7 @@ const FS_DATA = {
     {
      "pos": "TL",
      "world": {
-      "name": "Hiveo",
+      "name": "Pergam",
       "materiel": 0,
       "capacity": 5,
       "assets": [
@@ -1313,7 +1313,7 @@ const FS_DATA = {
     {
      "pos": "TR",
      "world": {
-      "name": "Zandirea",
+      "name": "Laodicea",
       "materiel": 3,
       "capacity": 1,
       "assets": [],
@@ -1332,11 +1332,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TL",
-     "name": "Hiveo"
+     "name": "Pergam"
     },
     {
      "pos": "TR",
-     "name": "Zandirea"
+     "name": "Laodicea"
     }
    ]
   },
@@ -1355,7 +1355,7 @@ const FS_DATA = {
     {
      "pos": "BL",
      "world": {
-      "name": "Ferricus",
+      "name": "Ferrincus",
       "materiel": 2,
       "capacity": 4,
       "assets": [],
@@ -1365,7 +1365,7 @@ const FS_DATA = {
     {
      "pos": "BR",
      "world": {
-      "name": "Grindis",
+      "name": "Lemnos",
       "materiel": 0,
       "capacity": 3,
       "assets": [
@@ -1379,11 +1379,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "BL",
-     "name": "Ferricus"
+     "name": "Ferrincus"
     },
     {
      "pos": "BR",
-     "name": "Grindis"
+     "name": "Lemnos"
     }
    ]
   },
@@ -1398,7 +1398,7 @@ const FS_DATA = {
     {
      "pos": "TR",
      "world": {
-      "name": "Darutha",
+      "name": "Azernikh",
       "materiel": 2,
       "capacity": 2,
       "assets": [
@@ -1410,7 +1410,7 @@ const FS_DATA = {
     {
      "pos": "BL",
      "world": {
-      "name": "Tyllerca",
+      "name": "Lytheria",
       "materiel": 1,
       "capacity": 4,
       "assets": [],
@@ -1425,11 +1425,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TR",
-     "name": "Darutha"
+     "name": "Azernikh"
     },
     {
      "pos": "BL",
-     "name": "Tyllerca"
+     "name": "Lytheria"
     }
    ]
   },
@@ -1444,7 +1444,7 @@ const FS_DATA = {
     {
      "pos": "TR",
      "world": {
-      "name": "Grindis",
+      "name": "Phlegra",
       "materiel": 2,
       "capacity": 2,
       "assets": [
@@ -1456,7 +1456,7 @@ const FS_DATA = {
     {
      "pos": "BL",
      "world": {
-      "name": "Gorm",
+      "name": "Fornax",
       "materiel": 0,
       "capacity": 4,
       "assets": [
@@ -1473,11 +1473,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TR",
-     "name": "Grindis"
+     "name": "Phlegra"
     },
     {
      "pos": "BL",
-     "name": "Gorm"
+     "name": "Fornax"
     }
    ]
   },
@@ -1488,7 +1488,7 @@ const FS_DATA = {
     {
      "pos": "TL",
      "world": {
-      "name": "Oolith",
+      "name": "Onodin",
       "materiel": 1,
       "capacity": 1,
       "assets": [
@@ -1500,7 +1500,7 @@ const FS_DATA = {
     {
      "pos": "TR",
      "world": {
-      "name": "Barracha",
+      "name": "Solanum",
       "materiel": 1,
       "capacity": 3,
       "assets": [
@@ -1521,11 +1521,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TL",
-     "name": "Oolith"
+     "name": "Onodin"
     },
     {
      "pos": "TR",
-     "name": "Barracha"
+     "name": "Solanum"
     }
    ]
   },
@@ -1536,7 +1536,7 @@ const FS_DATA = {
     {
      "pos": "TL",
      "world": {
-      "name": "Barracha",
+      "name": "Halja",
       "materiel": 1,
       "capacity": 3,
       "assets": [
@@ -1556,7 +1556,7 @@ const FS_DATA = {
     {
      "pos": "BR",
      "world": {
-      "name": "Gowarga",
+      "name": "Savarga",
       "materiel": 1,
       "capacity": 2,
       "assets": [
@@ -1569,11 +1569,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TL",
-     "name": "Barracha"
+     "name": "Halja"
     },
     {
      "pos": "BR",
-     "name": "Gowarga"
+     "name": "Savarga"
     }
    ]
   },
@@ -1584,7 +1584,7 @@ const FS_DATA = {
     {
      "pos": "TL",
      "world": {
-      "name": "Twyll",
+      "name": "Thylin",
       "materiel": 1,
       "capacity": 4,
       "assets": [],
@@ -1594,7 +1594,7 @@ const FS_DATA = {
     {
      "pos": "TR",
      "world": {
-      "name": "Ymnirn",
+      "name": "Xinghua",
       "materiel": 2,
       "capacity": 2,
       "assets": [
@@ -1615,11 +1615,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TL",
-     "name": "Twyll"
+     "name": "Thylin"
     },
     {
      "pos": "TR",
-     "name": "Ymnirn"
+     "name": "Xinghua"
     }
    ]
   },
@@ -1630,7 +1630,7 @@ const FS_DATA = {
     {
      "pos": "TL",
      "world": {
-      "name": "Brimth",
+      "name": "Broeskyr",
       "materiel": 1,
       "capacity": 3,
       "assets": [
@@ -1663,7 +1663,7 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TL",
-     "name": "Brimth"
+     "name": "Broeskyr"
     },
     {
      "pos": "TR",
@@ -1682,7 +1682,7 @@ const FS_DATA = {
     {
      "pos": "TR",
      "world": {
-      "name": "Luddry",
+      "name": "Kaunas",
       "materiel": 1,
       "capacity": 3,
       "assets": [
@@ -1694,7 +1694,7 @@ const FS_DATA = {
     {
      "pos": "BL",
      "world": {
-      "name": "Golloch",
+      "name": "Annieth",
       "materiel": 1,
       "capacity": 3,
       "assets": [
@@ -1711,11 +1711,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TR",
-     "name": "Luddry"
+     "name": "Kaunas"
     },
     {
      "pos": "BL",
-     "name": "Golloch"
+     "name": "Annieth"
     }
    ]
   },
@@ -1730,7 +1730,7 @@ const FS_DATA = {
     {
      "pos": "TR",
      "world": {
-      "name": "Es'myr",
+      "name": "Lyrcea",
       "materiel": 1,
       "capacity": 1,
       "assets": [
@@ -1742,7 +1742,7 @@ const FS_DATA = {
     {
      "pos": "BL",
      "world": {
-      "name": "Awron",
+      "name": "Agharta",
       "materiel": 1,
       "capacity": 3,
       "assets": [
@@ -1759,11 +1759,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TR",
-     "name": "Es'myr"
+     "name": "Lyrcea"
     },
     {
      "pos": "BL",
-     "name": "Awron"
+     "name": "Agharta"
     }
    ]
   },
@@ -1774,7 +1774,7 @@ const FS_DATA = {
     {
      "pos": "TL",
      "world": {
-      "name": "Tiltora",
+      "name": "Lilivara",
       "materiel": 2,
       "capacity": 3,
       "assets": [],
@@ -1784,7 +1784,7 @@ const FS_DATA = {
     {
      "pos": "TR",
      "world": {
-      "name": "Amun'keth",
+      "name": "Remscheid",
       "materiel": 0,
       "capacity": 2,
       "assets": [
@@ -1806,11 +1806,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TL",
-     "name": "Tiltora"
+     "name": "Lilivara"
     },
     {
      "pos": "TR",
-     "name": "Amun'keth"
+     "name": "Remscheid"
     }
    ]
   },
@@ -1821,7 +1821,7 @@ const FS_DATA = {
     {
      "pos": "TL",
      "world": {
-      "name": "Eisen",
+      "name": "Gheralt",
       "materiel": 2,
       "capacity": 3,
       "assets": [],
@@ -1839,7 +1839,7 @@ const FS_DATA = {
     {
      "pos": "BR",
      "world": {
-      "name": "Dysunn",
+      "name": "Nymaan",
       "materiel": 0,
       "capacity": 2,
       "assets": [
@@ -1853,11 +1853,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TL",
-     "name": "Eisen"
+     "name": "Gheralt"
     },
     {
      "pos": "BR",
-     "name": "Dysunn"
+     "name": "Nymaan"
     }
    ]
   },
@@ -1868,7 +1868,7 @@ const FS_DATA = {
     {
      "pos": "TL",
      "world": {
-      "name": "Uzbull",
+      "name": "Squall",
       "materiel": 3,
       "capacity": 1,
       "assets": [],
@@ -1878,7 +1878,7 @@ const FS_DATA = {
     {
      "pos": "TR",
      "world": {
-      "name": "Gelida",
+      "name": "Scynthia",
       "materiel": 0,
       "capacity": 3,
       "assets": [
@@ -1899,11 +1899,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TL",
-     "name": "Uzbull"
+     "name": "Squall"
     },
     {
      "pos": "TR",
-     "name": "Gelida"
+     "name": "Scynthia"
     }
    ]
   },
@@ -1914,7 +1914,7 @@ const FS_DATA = {
     {
      "pos": "TL",
      "world": {
-      "name": "Zaridge",
+      "name": "Karyala",
       "materiel": 3,
       "capacity": 1,
       "assets": [],
@@ -1932,7 +1932,7 @@ const FS_DATA = {
     {
      "pos": "BR",
      "world": {
-      "name": "The Vault of St. Antounus",
+      "name": "The Vault of St Ravinnus",
       "materiel": 0,
       "capacity": 3,
       "assets": [
@@ -1945,11 +1945,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TL",
-     "name": "Zaridge"
+     "name": "Karyala"
     },
     {
      "pos": "BR",
-     "name": "The Vault of St. Antounus"
+     "name": "The Vault of St Ravinnus"
     }
    ]
   },
@@ -2007,7 +2007,7 @@ const FS_DATA = {
     {
      "pos": "TL",
      "world": {
-      "name": "Isgil",
+      "name": "Kigal",
       "materiel": 2,
       "capacity": 4,
       "assets": [],
@@ -2039,7 +2039,7 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TL",
-     "name": "Isgil"
+     "name": "Kigal"
     },
     {
      "pos": "BR",
@@ -2066,7 +2066,7 @@ const FS_DATA = {
     {
      "pos": "TR",
      "world": {
-      "name": "Andelis",
+      "name": "Medrias",
       "materiel": 2,
       "capacity": 2,
       "assets": [],
@@ -2076,7 +2076,7 @@ const FS_DATA = {
     {
      "pos": "BL",
      "world": {
-      "name": "Aelonia",
+      "name": "Argovia",
       "materiel": 1,
       "capacity": 4,
       "assets": [],
@@ -2091,11 +2091,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TR",
-     "name": "Andelis"
+     "name": "Medrias"
     },
     {
      "pos": "BL",
-     "name": "Aelonia"
+     "name": "Argovia"
     }
    ]
   },
@@ -2132,7 +2132,7 @@ const FS_DATA = {
     {
      "pos": "BR",
      "world": {
-      "name": "Lemmos",
+      "name": "Lemnos",
       "materiel": 2,
       "capacity": 3,
       "assets": [],
@@ -2147,7 +2147,7 @@ const FS_DATA = {
     },
     {
      "pos": "BR",
-     "name": "Lemmos"
+     "name": "Lemnos"
     }
    ]
   },
@@ -2158,7 +2158,7 @@ const FS_DATA = {
     {
      "pos": "TL",
      "world": {
-      "name": "An Torren Tooth",
+      "name": "Da Green Rock",
       "materiel": 1,
       "capacity": 4,
       "assets": []
@@ -2167,7 +2167,7 @@ const FS_DATA = {
     {
      "pos": "TR",
      "world": {
-      "name": "Umar",
+      "name": "Vimur",
       "materiel": 0,
       "capacity": 4,
       "assets": [
@@ -2179,7 +2179,7 @@ const FS_DATA = {
     {
      "pos": "BL",
      "world": {
-      "name": "Goliath-ed-ia",
+      "name": "Gelsenkirchen",
       "materiel": 2,
       "capacity": 2,
       "assets": [
@@ -2196,11 +2196,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TR",
-     "name": "Umar"
+     "name": "Vimur"
     },
     {
      "pos": "BL",
-     "name": "Goliath-ed-ia"
+     "name": "Gelsenkirchen"
     }
    ]
   },
@@ -2223,7 +2223,7 @@ const FS_DATA = {
     {
      "pos": "TR",
      "world": {
-      "name": "Tolgorin",
+      "name": "Golgrim",
       "materiel": 1,
       "capacity": 4,
       "assets": []
@@ -2236,7 +2236,7 @@ const FS_DATA = {
     {
      "pos": "BR",
      "world": {
-      "name": "Murdur",
+      "name": "Niekae",
       "materiel": 1,
       "capacity": 3,
       "assets": [
@@ -2253,7 +2253,7 @@ const FS_DATA = {
     },
     {
      "pos": "BR",
-     "name": "Murdur"
+     "name": "Niekae"
     }
    ]
   },
@@ -2264,7 +2264,7 @@ const FS_DATA = {
     {
      "pos": "TL",
      "world": {
-      "name": "Ayotun",
+      "name": "Naatun",
       "materiel": 1,
       "capacity": 3,
       "assets": [
@@ -2275,7 +2275,7 @@ const FS_DATA = {
     {
      "pos": "TR",
      "world": {
-      "name": "Caerfridous",
+      "name": "Venefirous",
       "materiel": 1,
       "capacity": 3,
       "assets": [
@@ -2287,7 +2287,7 @@ const FS_DATA = {
     {
      "pos": "BL",
      "world": {
-      "name": "Quiris",
+      "name": "Purge",
       "materiel": 1,
       "capacity": 4,
       "assets": [],
@@ -2302,11 +2302,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TR",
-     "name": "Caerfridous"
+     "name": "Venefirous"
     },
     {
      "pos": "BL",
-     "name": "Quiris"
+     "name": "Purge"
     }
    ]
   },
@@ -2317,7 +2317,7 @@ const FS_DATA = {
     {
      "pos": "TL",
      "world": {
-      "name": "Gormine",
+      "name": "Saronne",
       "materiel": 0,
       "capacity": 4,
       "assets": [
@@ -2328,7 +2328,7 @@ const FS_DATA = {
     {
      "pos": "TR",
      "world": {
-      "name": "Zul",
+      "name": "Lux",
       "materiel": 1,
       "capacity": 3,
       "assets": [
@@ -2340,7 +2340,7 @@ const FS_DATA = {
     {
      "pos": "BL",
      "world": {
-      "name": "Zathra",
+      "name": "Nebiru",
       "materiel": 2,
       "capacity": 3,
       "assets": [],
@@ -2355,11 +2355,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TR",
-     "name": "Zul"
+     "name": "Lux"
     },
     {
      "pos": "BL",
-     "name": "Zathra"
+     "name": "Nebiru"
     }
    ]
   },
@@ -2370,7 +2370,7 @@ const FS_DATA = {
     {
      "pos": "TL",
      "world": {
-      "name": "Fendris",
+      "name": "Fordris",
       "materiel": 1,
       "capacity": 3,
       "assets": [
@@ -2381,7 +2381,7 @@ const FS_DATA = {
     {
      "pos": "TR",
      "world": {
-      "name": "Isthar",
+      "name": "Ishtar",
       "materiel": 1,
       "capacity": 3,
       "assets": [
@@ -2408,7 +2408,7 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TR",
-     "name": "Isthar"
+     "name": "Ishtar"
     },
     {
      "pos": "BL",
@@ -2423,7 +2423,7 @@ const FS_DATA = {
     {
      "pos": "TL",
      "world": {
-      "name": "Genesteal",
+      "name": "Seneschal II",
       "materiel": 1,
       "capacity": 4,
       "assets": []
@@ -2444,7 +2444,7 @@ const FS_DATA = {
     {
      "pos": "BL",
      "world": {
-      "name": "Chrysten",
+      "name": "Gheisten",
       "materiel": 2,
       "capacity": 2,
       "assets": [
@@ -2465,7 +2465,7 @@ const FS_DATA = {
     },
     {
      "pos": "BL",
-     "name": "Chrysten"
+     "name": "Gheisten"
     }
    ]
   },
@@ -2476,7 +2476,7 @@ const FS_DATA = {
     {
      "pos": "TL",
      "world": {
-      "name": "Sarder",
+      "name": "Sarclet",
       "materiel": 1,
       "capacity": 3,
       "assets": []
@@ -2497,7 +2497,7 @@ const FS_DATA = {
     {
      "pos": "BL",
      "world": {
-      "name": "Aun Sol",
+      "name": "Marad Bay",
       "materiel": 1,
       "capacity": 4,
       "assets": [
@@ -2518,7 +2518,7 @@ const FS_DATA = {
     },
     {
      "pos": "BL",
-     "name": "Aun Sol"
+     "name": "Marad Bay"
     }
    ]
   },
@@ -2529,7 +2529,7 @@ const FS_DATA = {
     {
      "pos": "TL",
      "world": {
-      "name": "Haamu's Foor",
+      "name": "Nammu's Forge",
       "materiel": 0,
       "capacity": 4,
       "assets": [
@@ -2540,7 +2540,7 @@ const FS_DATA = {
     {
      "pos": "TR",
      "world": {
-      "name": "Tanoco",
+      "name": "Tamoco",
       "materiel": 1,
       "capacity": 3,
       "assets": [
@@ -2552,7 +2552,7 @@ const FS_DATA = {
     {
      "pos": "BL",
      "world": {
-      "name": "Tanvonne",
+      "name": "Couronne",
       "materiel": 2,
       "capacity": 3,
       "assets": [],
@@ -2567,11 +2567,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TR",
-     "name": "Tanoco"
+     "name": "Tamoco"
     },
     {
      "pos": "BL",
-     "name": "Tanvonne"
+     "name": "Couronne"
     }
    ]
   },
@@ -2582,7 +2582,7 @@ const FS_DATA = {
     {
      "pos": "TL",
      "world": {
-      "name": "Charus",
+      "name": "Taurus",
       "materiel": 1,
       "capacity": 3,
       "assets": [
@@ -2615,7 +2615,7 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TL",
-     "name": "Charus"
+     "name": "Taurus"
     },
     {
      "pos": "TR",
@@ -2630,7 +2630,7 @@ const FS_DATA = {
     {
      "pos": "TL",
      "world": {
-      "name": "Galedon",
+      "name": "Valedor",
       "materiel": 1,
       "capacity": 3,
       "assets": [
@@ -2663,7 +2663,7 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TL",
-     "name": "Galedon"
+     "name": "Valedor"
     },
     {
      "pos": "BR",
@@ -2678,7 +2678,7 @@ const FS_DATA = {
     {
      "pos": "TL",
      "world": {
-      "name": "St Antoun's Dock",
+      "name": "St Jomen's Dock",
       "materiel": 1,
       "capacity": 4,
       "assets": [
@@ -2703,7 +2703,7 @@ const FS_DATA = {
     {
      "pos": "BR",
      "world": {
-      "name": "Salissa",
+      "name": "Salusa",
       "materiel": 0,
       "capacity": 2,
       "assets": [
@@ -2716,11 +2716,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TL",
-     "name": "St Antoun's Dock"
+     "name": "St Jomen's Dock"
     },
     {
      "pos": "BR",
-     "name": "Salissa"
+     "name": "Salusa"
     }
    ]
   },
@@ -2735,7 +2735,7 @@ const FS_DATA = {
     {
      "pos": "TR",
      "world": {
-      "name": "Talferin",
+      "name": "Vallenin",
       "materiel": 2,
       "capacity": 3,
       "assets": [],
@@ -2745,7 +2745,7 @@ const FS_DATA = {
     {
      "pos": "BL",
      "world": {
-      "name": "Annilus",
+      "name": "Anvilus",
       "materiel": 1,
       "capacity": 3,
       "assets": [],
@@ -2768,11 +2768,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TR",
-     "name": "Talferin"
+     "name": "Vallenin"
     },
     {
      "pos": "BL",
-     "name": "Annilus"
+     "name": "Anvilus"
     }
    ]
   },
@@ -2803,7 +2803,7 @@ const FS_DATA = {
     {
      "pos": "BR",
      "world": {
-      "name": "Cultov Isibini",
+      "name": "Cultrov Isibini",
       "materiel": 1,
       "capacity": 2,
       "assets": [
@@ -2820,7 +2820,7 @@ const FS_DATA = {
     },
     {
      "pos": "BR",
-     "name": "Cultov Isibini"
+     "name": "Cultrov Isibini"
     }
    ]
   },
@@ -2835,7 +2835,7 @@ const FS_DATA = {
     {
      "pos": "TR",
      "world": {
-      "name": "Thar",
+      "name": "Kerv 2",
       "materiel": 1,
       "capacity": 4,
       "assets": [
@@ -2847,7 +2847,7 @@ const FS_DATA = {
     {
      "pos": "BL",
      "world": {
-      "name": "Candevir",
+      "name": "Tenebris",
       "materiel": 2,
       "capacity": 2,
       "assets": [
@@ -2864,11 +2864,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TR",
-     "name": "Thar"
+     "name": "Kerv 2"
     },
     {
      "pos": "BL",
-     "name": "Candevir"
+     "name": "Tenebris"
     }
    ]
   },
@@ -2879,7 +2879,7 @@ const FS_DATA = {
     {
      "pos": "TL",
      "world": {
-      "name": "Machtraumung",
+      "name": "Machinarumug",
       "materiel": 0,
       "capacity": 3,
       "assets": [
@@ -2891,7 +2891,7 @@ const FS_DATA = {
     {
      "pos": "TR",
      "world": {
-      "name": "Hammerhand Öpis",
+      "name": "Mawerun Ognis",
       "materiel": 1,
       "capacity": 4,
       "assets": [],
@@ -2901,7 +2901,7 @@ const FS_DATA = {
     {
      "pos": "BL",
      "world": {
-      "name": "Sylvaris",
+      "name": "Sybaris",
       "materiel": 2,
       "capacity": 3,
       "assets": [],
@@ -2916,11 +2916,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TR",
-     "name": "Hammerhand Öpis"
+     "name": "Mawerun Ognis"
     },
     {
      "pos": "BL",
-     "name": "Sylvaris"
+     "name": "Sybaris"
     }
    ]
   },
@@ -2946,7 +2946,7 @@ const FS_DATA = {
     {
      "pos": "BL",
      "world": {
-      "name": "Sulus Omega",
+      "name": "Solus Omega",
       "materiel": 3,
       "capacity": 2,
       "assets": [],
@@ -2956,7 +2956,7 @@ const FS_DATA = {
     {
      "pos": "BR",
      "world": {
-      "name": "Runux 2",
+      "name": "Pugnux 2",
       "materiel": 0,
       "capacity": 4,
       "assets": [
@@ -2969,11 +2969,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "BL",
-     "name": "Sulus Omega"
+     "name": "Solus Omega"
     },
     {
      "pos": "BR",
-     "name": "Runux 2"
+     "name": "Pugnux 2"
     }
    ]
   },
@@ -2992,7 +2992,7 @@ const FS_DATA = {
     {
      "pos": "BL",
      "world": {
-      "name": "Antique Sanctuary",
+      "name": "Matrippe Sancturay",
       "materiel": 2,
       "capacity": 3,
       "assets": [
@@ -3004,7 +3004,7 @@ const FS_DATA = {
     {
      "pos": "BR",
      "world": {
-      "name": "Seculus Arca",
+      "name": "Secelus Dara",
       "materiel": 1,
       "capacity": 4,
       "assets": [
@@ -3017,11 +3017,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "BL",
-     "name": "Antique Sanctuary"
+     "name": "Matrippe Sancturay"
     },
     {
      "pos": "BR",
-     "name": "Seculus Arca"
+     "name": "Secelus Dara"
     }
    ]
   },
@@ -3044,7 +3044,7 @@ const FS_DATA = {
     {
      "pos": "TR",
      "world": {
-      "name": "Poenitentiarium",
+      "name": "Poenitentiarum",
       "materiel": 2,
       "capacity": 3,
       "assets": [
@@ -3069,7 +3069,7 @@ const FS_DATA = {
     },
     {
      "pos": "TR",
-     "name": "Poenitentiarium"
+     "name": "Poenitentiarum"
     }
    ]
   },
@@ -3084,7 +3084,7 @@ const FS_DATA = {
     {
      "pos": "TR",
      "world": {
-      "name": "Evarium",
+      "name": "Pretiwum",
       "materiel": 1,
       "capacity": 2,
       "assets": [
@@ -3096,7 +3096,7 @@ const FS_DATA = {
     {
      "pos": "BL",
      "world": {
-      "name": "Indictum",
+      "name": "Liudiciam",
       "materiel": 2,
       "capacity": 4,
       "assets": [
@@ -3113,11 +3113,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TR",
-     "name": "Evarium"
+     "name": "Pretiwum"
     },
     {
      "pos": "BL",
-     "name": "Indictum"
+     "name": "Liudiciam"
     }
    ]
   },
@@ -3132,7 +3132,7 @@ const FS_DATA = {
     {
      "pos": "TR",
      "world": {
-      "name": "Aterarium 10",
+      "name": "Iterarium 10",
       "materiel": 3,
       "capacity": 2,
       "assets": [],
@@ -3142,7 +3142,7 @@ const FS_DATA = {
     {
      "pos": "BL",
      "world": {
-      "name": "Xantides",
+      "name": "Xaunides",
       "materiel": 0,
       "capacity": 4,
       "assets": [
@@ -3160,11 +3160,11 @@ const FS_DATA = {
    "objectiveSpaces": [
     {
      "pos": "TR",
-     "name": "Aterarium 10"
+     "name": "Iterarium 10"
     },
     {
      "pos": "BL",
-     "name": "Xantides"
+     "name": "Xaunides"
     }
    ]
   }

@@ -187,8 +187,8 @@ const TABLE = [
     {
         check: 'mech-system-18',
         file: 'js/fs/FSData.js',
-        old: '"name": "Runux 2",\n      "materiel": 0,\n      "capacity": 4,\n      "assets": [\n       "prosperity"\n      ],\n      "objective": true',
-        new: '"name": "Runux 2",\n      "materiel": 0,\n      "capacity": 4,\n      "assets": [\n       "prosperity"\n      ],\n      "objective": false',
+        old: '"name": "Pugnux 2",\n      "materiel": 0,\n      "capacity": 4,\n      "assets": [\n       "prosperity"\n      ],\n      "objective": true',
+        new: '"name": "Pugnux 2",\n      "materiel": 0,\n      "capacity": 4,\n      "assets": [\n       "prosperity"\n      ],\n      "objective": false',
         why: 'на 18B оба нижних мира имеют места для жетонов целей',
     },
     {

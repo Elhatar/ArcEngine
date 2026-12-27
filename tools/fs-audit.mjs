@@ -8534,16 +8534,16 @@ rule('three-faction-home', 'домашние тайлы 9A/B, 12A/B и 14A/B: м
     const cases = [
         ['9A', 'эльдары', [['TL', 'Iyanden', 1, 3, ['cache', 'prosperity'], true],
             ['TR', 'Lycium', 2, 4, [], true], ['BL', null], ['BR', null]]],
-        ['9B', 'эльдары', [['TL', 'Isgil', 2, 4, [], true], ['TR', null], ['BL', null],
+        ['9B', 'эльдары', [['TL', 'Kigal', 2, 4, [], true], ['TR', null], ['BL', null],
             ['BR', 'Iyanden', 1, 3, ['cache', 'prosperity'], true]]],
-        ['12A', 'космодесант-хаоса', [['TL', 'Ayotun', 1, 3, ['reinforcement'], false],
-            ['TR', 'Caerfridous', 1, 3, ['cache'], true], ['BL', 'Quiris', 1, 4, [], true], ['BR', null]]],
-        ['12B', 'космодесант-хаоса', [['TL', 'Gormine', 0, 4, ['forge'], false],
-            ['TR', 'Zul', 1, 3, ['cache'], true], ['BL', 'Zathra', 2, 3, [], true], ['BR', null]]],
-        ['14A', 'империя-тау', [['TL', 'Sarder', 1, 3, [], false],
-            ['TR', 'Tilly IV', 1, 3, ['cache'], true], ['BL', 'Aun Sol', 1, 4, ['reinforcement'], true], ['BR', null]]],
-        ['14B', 'империя-тау', [['TL', "Haamu's Foor", 0, 4, ['forge'], false],
-            ['TR', 'Tanoco', 1, 3, ['cache'], true], ['BL', 'Tanvonne', 2, 3, [], true], ['BR', null]]],
+        ['12A', 'космодесант-хаоса', [['TL', 'Naatun', 1, 3, ['reinforcement'], false],
+            ['TR', 'Venefirous', 1, 3, ['cache'], true], ['BL', 'Purge', 1, 4, [], true], ['BR', null]]],
+        ['12B', 'космодесант-хаоса', [['TL', 'Saronne', 0, 4, ['forge'], false],
+            ['TR', 'Lux', 1, 3, ['cache'], true], ['BL', 'Nebiru', 2, 3, [], true], ['BR', null]]],
+        ['14A', 'империя-тау', [['TL', 'Sarclet', 1, 3, [], false],
+            ['TR', 'Tilly IV', 1, 3, ['cache'], true], ['BL', 'Marad Bay', 1, 4, ['reinforcement'], true], ['BR', null]]],
+        ['14B', 'империя-тау', [['TL', "Nammu's Forge", 0, 4, ['forge'], false],
+            ['TR', 'Tamoco', 1, 3, ['cache'], true], ['BL', 'Couronne', 2, 3, [], true], ['BR', null]]],
     ];
     for (const [id, faction, expected] of cases) {
         const tile = FS_DATA.tiles.find(t => t.id === id);
@@ -8718,17 +8718,17 @@ rule('mech-system-18', 'домашний тайл 18A/18B: миры, матер�
             : [a.pos, null]);
     };
     eq(rows('18A'), [
-        ['TL', 'Machtraumung', 0, 3, ['cache', 'forge'], false], ['TR', 'Hammerhand Öpis', 1, 4, [], true],
-        ['BL', 'Sylvaris', 2, 3, [], true], ['BR', null],
+        ['TL', 'Machinarumug', 0, 3, ['cache', 'forge'], false], ['TR', 'Mawerun Ognis', 1, 4, [], true],
+        ['BL', 'Sybaris', 2, 3, [], true], ['BR', null],
     ], 'лицевая сторона');
     eq(rows('18B'), [
         ['TL', 'Sulymaan', 0, 4, ['forge'], false], ['TR', null],
-        ['BL', 'Sulus Omega', 3, 2, [], true], ['BR', 'Runux 2', 0, 4, ['prosperity'], true],
+        ['BL', 'Solus Omega', 3, 2, [], true], ['BR', 'Pugnux 2', 0, 4, ['prosperity'], true],
     ], 'оборотная сторона');
     eq(tileOf('18A').objectiveSpaces.map(a => [a.pos, a.name]),
-        [['TR', 'Hammerhand Öpis'], ['BL', 'Sylvaris']], 'две диагональные бирки 18A');
+        [['TR', 'Mawerun Ognis'], ['BL', 'Sybaris']], 'две диагональные бирки 18A');
     eq(tileOf('18B').objectiveSpaces.map(a => [a.pos, a.name]),
-        [['BL', 'Sulus Omega'], ['BR', 'Runux 2']], '18B — исключение с двумя нижними бирками');
+        [['BL', 'Solus Omega'], ['BR', 'Pugnux 2']], '18B — исключение с двумя нижними бирками');
 
     // The setup copies the flags to the rotated system, and the actual command
     // must offer only those worlds, not the unmarked world or the void.

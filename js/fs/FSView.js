@@ -31,115 +31,121 @@ function fsDieColor(face) {
 
 // Individually art-directed surface recipes for the 90 unique world names in
 // the system sheets. Tile-scoped overrides are used where a repeated name has
-// a different illustration (notably Grindis and the two Leviathan views).
+// a different illustration (Lemnos, Salusa, Iyanden and the two Leviathan views).
 // The last fields place and orient each landmark; neither faction nor resource
-// values influence the visual recipe.
+// values influence the visual recipe. The brushwork is seeded from the world's
+// name; a recipe with a trailing seed string was tuned under an earlier reading
+// of the printed name and keeps that string, so a renamed planet looks the same.
 function fsPlanetKey(name) {
     return String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
         .replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 }
-const fsPlanetRecipe = (type, base, light, land, shadow, accent, motif, x, y, angle) =>
-    ({ type, base, light, land, shadow, accent, motif, x, y, angle });
+const fsPlanetRecipe = (type, base, light, land, shadow, accent, motif, x, y, angle, seed) =>
+    ({ type, base, light, land, shadow, accent, motif, x, y, angle, seed });
 const FS_PLANET_PROFILES = Object.freeze({
-    'alco': fsPlanetRecipe('hive','#424950','#b6aa8c','#77766d','#111820','#ff9a57','city-core',.53,.24,-.18),
-    'smgrna': fsPlanetRecipe('terran','#12536f','#d8e5d4','#748a4d','#081a28','#b7d3ce','continent-west',.32,.36,-.3),
-    'awoda': fsPlanetRecipe('hive','#3d454f','#a69c87','#8b8578','#080d13','#ee895a','city-fractured',.48,.46,.35),
-    'et glor bh': fsPlanetRecipe('terran','#163c54','#a8b8b2','#77735e','#081622','#b6d7dc','ice-channel',.57,.53,-.25),
-    'hiveo': fsPlanetRecipe('hive','#3b4144','#cfb899','#858177','#10151a','#fa8b3f','city-radial',.5,.23,.35),
-    'zandirea': fsPlanetRecipe('polar','#31556a','#ecede3','#8ca39b','#081522','#cde5ec','polar-broken',.49,.48,.12),
-    'grindis': fsPlanetRecipe('hive','#20252c','#c0b7a8','#87827a','#070b10','#f36e45','city-broken',.5,.48,.72),
-    'ferricus': fsPlanetRecipe('volcanic','#281e26','#9d4638','#5a4140','#090d15','#ff6037','forge-nodes',.66,.42,-.54),
-    'darutha': fsPlanetRecipe('organic','#3a493b','#b2a36e','#7d8050','#0a1720','#9bd4dc','spiral-seas',.52,.49,-.38),
-    'tyllerca': fsPlanetRecipe('terran','#164f6d','#d1c8a0','#6d8a58','#081a2b','#94cbd9','broken-continents',.52,.58,.17),
-    'gorm': fsPlanetRecipe('organic','#41503b','#b0a16d','#77734c','#10171b','#a2cdd6','looping-seas',.45,.48,.45),
-    'oolith': fsPlanetRecipe('ocean','#075974','#8bc4ca','#3d94a4','#061d2d','#d1e6df','ocean-gyres',.52,.54,-.32),
-    'barracha': fsPlanetRecipe('volcanic','#39302d','#d6cbbb','#837b70','#151119','#e7694b','ash-vortex',.59,.5,-.55),
-    'gowarga': fsPlanetRecipe('organic','#414737','#d1c18b','#7c7b50','#10171b','#a9d7df','spiral-seas',.48,.51,.28),
-    'twyll': fsPlanetRecipe('terran','#1b5570','#d7d1a5','#78925c','#091a28','#a7d5db','continents-north',.43,.4,-.22),
-    'ymnirn': fsPlanetRecipe('organic','#214657','#bd9c70','#786748','#081924','#9cdeeb','parallel-ridges',.49,.58,-.1),
-    'brimth': fsPlanetRecipe('rocky','#51493f','#d3c6ad','#8d8272','#15171a','#e3d8c4','wind-shelves',.48,.51,-.68),
+    'nicea': fsPlanetRecipe('hive','#424950','#b6aa8c','#77766d','#111820','#ff9a57','city-core',.53,.24,-.18,'Alco'),
+    'smyrna': fsPlanetRecipe('terran','#12536f','#d8e5d4','#748a4d','#081a28','#b7d3ce','continent-west',.32,.36,-.3,'Smgrna'),
+    'orb theta 84': fsPlanetRecipe('hive','#3d454f','#a69c87','#8b8578','#080d13','#ee895a','city-fractured',.48,.46,.35,'Awoda'),
+    'pergoria': fsPlanetRecipe('terran','#163c54','#a8b8b2','#77735e','#081622','#b6d7dc','ice-channel',.57,.53,-.25,'Et Glor-Bh'),
+    'pergam': fsPlanetRecipe('hive','#3b4144','#cfb899','#858177','#10151a','#fa8b3f','city-radial',.5,.23,.35,'Hiveo'),
+    'laodicea': fsPlanetRecipe('polar','#31556a','#ecede3','#8ca39b','#081522','#cde5ec','polar-broken',.49,.48,.12,'Zandirea'),
+    'ferrincus': fsPlanetRecipe('volcanic','#281e26','#9d4638','#5a4140','#090d15','#ff6037','forge-nodes',.66,.42,-.54,'Ferricus'),
+    'azernikh': fsPlanetRecipe('organic','#3a493b','#b2a36e','#7d8050','#0a1720','#9bd4dc','spiral-seas',.52,.49,-.38,'Darutha'),
+    'lytheria': fsPlanetRecipe('terran','#164f6d','#d1c8a0','#6d8a58','#081a2b','#94cbd9','broken-continents',.52,.58,.17,'Tyllerca'),
+    'phlegra': fsPlanetRecipe('organic','#41503b','#b0a16d','#77734c','#10171b','#a2cdd6','looping-seas',.45,.48,.45,'Gorm'),
+    'onodin': fsPlanetRecipe('ocean','#075974','#8bc4ca','#3d94a4','#061d2d','#d1e6df','ocean-gyres',.52,.54,-.32,'Oolith'),
+    'solanum': fsPlanetRecipe('volcanic','#39302d','#d6cbbb','#837b70','#151119','#e7694b','ash-vortex',.59,.5,-.55,'Barracha'),
+    'halja': fsPlanetRecipe('volcanic','#39302d','#d6cbbb','#837b70','#151119','#e7694b','ash-vortex',.59,.5,-.55,'Barracha'),
+    'savarga': fsPlanetRecipe('organic','#414737','#d1c18b','#7c7b50','#10171b','#a9d7df','spiral-seas',.48,.51,.28,'Gowarga'),
+    'thylin': fsPlanetRecipe('terran','#1b5570','#d7d1a5','#78925c','#091a28','#a7d5db','continents-north',.43,.4,-.22,'Twyll'),
+    'xinghua': fsPlanetRecipe('organic','#214657','#bd9c70','#786748','#081924','#9cdeeb','parallel-ridges',.49,.58,-.1,'Ymnirn'),
+    'broeskyr': fsPlanetRecipe('rocky','#51493f','#d3c6ad','#8d8272','#15171a','#e3d8c4','wind-shelves',.48,.51,-.68,'Brimth'),
     'naraka': fsPlanetRecipe('volcanic','#2a191a','#b45432','#5a2f27','#0c0a0e','#ff7a2e','lava-limb',.75,.5,-.42),
-    'luddry': fsPlanetRecipe('organic','#593b34','#ba765d','#8a634c','#160f14','#e38b56','concentric-ridges',.53,.58,.12),
-    'golloch': fsPlanetRecipe('rocky','#534e45','#d3c8bc','#90816d','#17171b','#d8d1ca','ash-diagonal',.47,.5,-.62),
-    'esmyr': fsPlanetRecipe('ocean','#086078','#b8dfe1','#4193a2','#061a2d','#d9f1f1','current-fan',.66,.36,.22),
-    'awron': fsPlanetRecipe('organic','#562d32','#cc7758','#8f4a45','#160e18','#ed9a58','machine-spiral',.5,.48,.1),
-    'tiltora': fsPlanetRecipe('terran','#15557a','#d2d5b3','#718c58','#071a2a','#b9e0dc','continent-south',.52,.66,-.18),
-    'amunketh': fsPlanetRecipe('rocky','#70604a','#d1b887','#9b825c','#21191a','#eee0b8','folded-dunes',.47,.5,-.32),
-    'eisen': fsPlanetRecipe('terran','#354f5a','#d7dbd4','#72816e','#101923','#c3dce5','ice-bands-islands',.54,.54,-.42),
-    'dysunn': fsPlanetRecipe('storm','#155273','#d5e5e4','#75b5c1','#061928','#f0f2e8','great-maelstrom',.62,.43,-.24),
-    'uzbull': fsPlanetRecipe('dwarf','#31566d','#c9c7b0','#82915d','#111722','#c7e0e4','continent-ragged',.42,.48,.48),
-    'gelida': fsPlanetRecipe('gas','#347caa','#d9eced','#a5d0d7','#102944','#f5f4ec','giant-bands',.42,.48,-.48),
-    'zaridge': fsPlanetRecipe('terran','#18516b','#cfcea8','#748a54','#091b29','#bedbe0','three-continents',.54,.5,.16),
-    'the vault of st antounus': fsPlanetRecipe('rocky','#665045','#d0b278','#aa7752','#17151a','#e5a45c','folded-crater',.52,.5,.3),
+    'kaunas': fsPlanetRecipe('organic','#593b34','#ba765d','#8a634c','#160f14','#e38b56','concentric-ridges',.53,.58,.12,'Luddry'),
+    'annieth': fsPlanetRecipe('rocky','#534e45','#d3c8bc','#90816d','#17171b','#d8d1ca','ash-diagonal',.47,.5,-.62,'Golloch'),
+    'lyrcea': fsPlanetRecipe('ocean','#086078','#b8dfe1','#4193a2','#061a2d','#d9f1f1','current-fan',.66,.36,.22,"Es'myr"),
+    'agharta': fsPlanetRecipe('organic','#562d32','#cc7758','#8f4a45','#160e18','#ed9a58','machine-spiral',.5,.48,.1,'Awron'),
+    'lilivara': fsPlanetRecipe('terran','#15557a','#d2d5b3','#718c58','#071a2a','#b9e0dc','continent-south',.52,.66,-.18,'Tiltora'),
+    'remscheid': fsPlanetRecipe('rocky','#70604a','#d1b887','#9b825c','#21191a','#eee0b8','folded-dunes',.47,.5,-.32,"Amun'keth"),
+    'gheralt': fsPlanetRecipe('terran','#354f5a','#d7dbd4','#72816e','#101923','#c3dce5','ice-bands-islands',.54,.54,-.42,'Eisen'),
+    'nymaan': fsPlanetRecipe('storm','#155273','#d5e5e4','#75b5c1','#061928','#f0f2e8','great-maelstrom',.62,.43,-.24,'Dysunn'),
+    'squall': fsPlanetRecipe('dwarf','#31566d','#c9c7b0','#82915d','#111722','#c7e0e4','continent-ragged',.42,.48,.48,'Uzbull'),
+    'scynthia': fsPlanetRecipe('gas','#347caa','#d9eced','#a5d0d7','#102944','#f5f4ec','giant-bands',.42,.48,-.48,'Gelida'),
+    'karyala': fsPlanetRecipe('terran','#18516b','#cfcea8','#748a54','#091b29','#bedbe0','three-continents',.54,.5,.16,'Zaridge'),
+    'the vault of st ravinnus': fsPlanetRecipe('rocky','#665045','#d0b278','#aa7752','#17151a','#e5a45c','folded-crater',.52,.5,.3,'The Vault of St. Antounus'),
     'iyanden': fsPlanetRecipe('craftworld','#43382f','#b8a88c','#776653','#100d10','#f0a23a','wraithbone-spine',.5,.48,-.5),
     'lycium': fsPlanetRecipe('rocky','#514c44','#ded7c7','#999084','#17171a','#e8e0d0','ash-ribbon',.52,.52,-.35),
-    'isgil': fsPlanetRecipe('rocky','#67503e','#dbbd8d','#a4865a','#1a1717','#e6cf9f','dry-folds',.47,.48,-.72),
+    'kigal': fsPlanetRecipe('rocky','#67503e','#dbbd8d','#a4865a','#1a1717','#e6cf9f','dry-folds',.47,.48,-.72,'Isgil'),
     '9b iyanden': fsPlanetRecipe('craftworld','#3f3835','#b3a894','#6f655a','#0f0e12','#eb9a3c','wraithbone-branches',.51,.48,.28),
     'carrion': fsPlanetRecipe('rocky','#755e43','#d8c197','#aa8f68','#201b19','#e2cba2','sand-arcs',.47,.47,-.28),
-    'andelis': fsPlanetRecipe('ringed','#394b54','#b5a48b','#746f61','#111820','#c9c4b3','industrial-ring',.53,.5,-.3),
-    'aelonia': fsPlanetRecipe('terran','#174869','#d4ddce','#7f925c','#071725','#cae2e1','coastal-shelves',.47,.5,.34),
+    'medrias': fsPlanetRecipe('ringed','#394b54','#b5a48b','#746f61','#111820','#c9c4b3','industrial-ring',.53,.5,-.3,'Andelis'),
+    'argovia': fsPlanetRecipe('terran','#174869','#d4ddce','#7f925c','#071725','#cae2e1','coastal-shelves',.47,.5,.34,'Aelonia'),
     'tarcerus': fsPlanetRecipe('ocean','#0d5975','#e4eeee','#66a3b3','#061925','#eff4f0','polar-storm',.54,.45,-.18),
     'albrechts hold': fsPlanetRecipe('terran','#25506a','#c1c5b5','#718457','#0b1b28','#d5e2df','fractured-coasts',.55,.46,.48),
-    'lemmos': fsPlanetRecipe('ice','#3e5967','#d2dad6','#8a9893','#0b1821','#e6ece5','ice-tongues',.48,.51,.24),
-    'an torren tooth': fsPlanetRecipe('belted','#575149','#c1b9a7','#817664','#141519','#99cbd3','impact-basin-debris',.67,.62,-.45),
-    'umar': fsPlanetRecipe('rocky','#5c5245','#c9b997','#968365','#171719','#e3cfaa','ridge-scar',.42,.43,.36),
-    'goliath ed ia': fsPlanetRecipe('organic','#3b453c','#bca06d','#81764e','#11171a','#df8d63','tooth-spires',.49,.5,-.2),
+    'lemnos': fsPlanetRecipe('ice','#3e5967','#d2dad6','#8a9893','#0b1821','#e6ece5','ice-tongues',.48,.51,.24,'Lemmos'),
+    'da green rock': fsPlanetRecipe('belted','#575149','#c1b9a7','#817664','#141519','#99cbd3','impact-basin-debris',.67,.62,-.45,'An Torren Tooth'),
+    'vimur': fsPlanetRecipe('rocky','#5c5245','#c9b997','#968365','#171719','#e3cfaa','ridge-scar',.42,.43,.36,'Umar'),
+    'gelsenkirchen': fsPlanetRecipe('organic','#3b453c','#bca06d','#81764e','#11171a','#df8d63','tooth-spires',.49,.5,-.2,'Goliath-ed-ia'),
     'echolysis': fsPlanetRecipe('terran','#586568','#d8e0d8','#78855c','#111b20','#ea8959','bright-nodes-coasts',.28,.58,.2),
-    'tolgorin': fsPlanetRecipe('rocky','#5c5444','#d5c9ad','#95866d','#171719','#e8d4b4','impact-basin-debris',.67,.62,-.45),
-    'murdur': fsPlanetRecipe('organic','#53453c','#a87553','#765345','#161519','#e79a60','burnt-rifts',.62,.58,.4),
-    'ayotun': fsPlanetRecipe('organic','#344c3e','#b6a274','#778153','#0c191a','#d3946c','veined-delta',.48,.5,-.25),
-    'caerfridous': fsPlanetRecipe('terran','#19506a','#d4d6c5','#748c61','#081924','#c1deda','land-water-braid',.52,.52,.42),
-    'quiris': fsPlanetRecipe('organic','#593d4b','#c98b9b','#8d596b','#17111d','#61c4db','eye-spiral',.55,.68,-.48),
-    'gormine': fsPlanetRecipe('rocky','#635646','#d5c093','#948064','#1b1818','#e9cc8a','ash-channels',.49,.51,-.2),
-    'zul': fsPlanetRecipe('rocky','#4b4d4a','#d7d5ca','#958f83','#15171b','#92c5db','deep-craters',.53,.66,-.2),
-    'zathra': fsPlanetRecipe('organic','#563c48','#c58c9c','#865467','#17101c','#62bfd4','eye-spiral',.52,.68,-.42),
-    'fendris': fsPlanetRecipe('acid','#77743b','#d0c65d','#a6a04a','#25261c','#dce477','sulfur-storm',.54,.43,-.4),
-    'isthar': fsPlanetRecipe('ice','#60696c','#d8ddd4','#9ca7a4','#14191c','#74b7c5','solid-ice',.5,.51,.08),
+    'golgrim': fsPlanetRecipe('rocky','#5c5444','#d5c9ad','#95866d','#171719','#e8d4b4','impact-basin-debris',.67,.62,-.45,'Tolgorin'),
+    'niekae': fsPlanetRecipe('organic','#53453c','#a87553','#765345','#161519','#e79a60','burnt-rifts',.62,.58,.4,'Murdur'),
+    'naatun': fsPlanetRecipe('organic','#344c3e','#b6a274','#778153','#0c191a','#d3946c','veined-delta',.48,.5,-.25,'Ayotun'),
+    'venefirous': fsPlanetRecipe('terran','#19506a','#d4d6c5','#748c61','#081924','#c1deda','land-water-braid',.52,.52,.42,'Caerfridous'),
+    'purge': fsPlanetRecipe('organic','#593d4b','#c98b9b','#8d596b','#17111d','#61c4db','eye-spiral',.55,.68,-.48,'Quiris'),
+    'saronne': fsPlanetRecipe('rocky','#635646','#d5c093','#948064','#1b1818','#e9cc8a','ash-channels',.49,.51,-.2,'Gormine'),
+    'lux': fsPlanetRecipe('rocky','#4b4d4a','#d7d5ca','#958f83','#15171b','#92c5db','deep-craters',.53,.66,-.2,'Zul'),
+    'nebiru': fsPlanetRecipe('organic','#563c48','#c58c9c','#865467','#17101c','#62bfd4','eye-spiral',.52,.68,-.42,'Zathra'),
+    'fordris': fsPlanetRecipe('acid','#77743b','#d0c65d','#a6a04a','#25261c','#dce477','sulfur-storm',.54,.43,-.4,'Fendris'),
+    'ishtar': fsPlanetRecipe('ice','#60696c','#d8ddd4','#9ca7a4','#14191c','#74b7c5','solid-ice',.5,.51,.08,'Isthar'),
     'carnac': fsPlanetRecipe('necronCity','#4c5940','#b0a176','#777d55','#15201e','#66d4bd','necropolis-rings',.69,.51,.12),
-    'genesteal': fsPlanetRecipe('organic','#84764b','#c4b16c','#9b8751','#27231d','#bbd07a','boundary-vortex',.3,.28,-.28),
+    'seneschal ii': fsPlanetRecipe('organic','#84764b','#c4b16c','#9b8751','#27231d','#bbd07a','boundary-vortex',.3,.28,-.28,'Genesteal'),
     'pyrrhia': fsPlanetRecipe('necron','#263c4b','#9ca9ad','#536772','#0a1720','#71dcd0','broken-machine-plates',.48,.47,.26),
-    'chrysten': fsPlanetRecipe('ice','#20272c','#e0e2de','#a9b2af','#070b11','#eff2ed','white-crags',.5,.46,-.48),
-    'sarder': fsPlanetRecipe('ringed','#15566b','#d5d5ba','#798f65','#0a1724','#d9c5a1','ringed-continents',.48,.48,-.25),
+    'gheisten': fsPlanetRecipe('ice','#20272c','#e0e2de','#a9b2af','#070b11','#eff2ed','white-crags',.5,.46,-.48,'Chrysten'),
+    'sarclet': fsPlanetRecipe('ringed','#15566b','#d5d5ba','#798f65','#0a1724','#d9c5a1','ringed-continents',.48,.48,-.25,'Sarder'),
     'tilly iv': fsPlanetRecipe('gas','#426d91','#e5eff2','#adc9d3','#172839','#f5f5f0','vertical-bands',.5,.5,.08),
-    'aun sol': fsPlanetRecipe('gas','#586b65','#d8ded2','#97a492','#172023','#e9ac6d','spiral-cyclone',.38,.32,-.36),
-    'haamus foor': fsPlanetRecipe('terran','#3b5960','#dbe2d5','#72885e','#111c22','#d9b187','shadowed-continents',.38,.5,-.18),
-    'tanoco': fsPlanetRecipe('storm','#0d4772','#d7e9f4','#558fbd','#061729','#f5d897','night-terminator',.48,.5,.12),
-    'tanvonne': fsPlanetRecipe('volcanic','#321f24','#d18a55','#784548','#100e14','#ff9a4e','crater-lava-field',.45,.54,.2),
-    'charus': fsPlanetRecipe('rocky','#46505b','#a7abb0','#647785','#11171d','#7872a3','folded-blue-ridge',.36,.48,-.52),
+    'marad bay': fsPlanetRecipe('gas','#586b65','#d8ded2','#97a492','#172023','#e9ac6d','spiral-cyclone',.38,.32,-.36,'Aun Sol'),
+    'nammus forge': fsPlanetRecipe('terran','#3b5960','#dbe2d5','#72885e','#111c22','#d9b187','shadowed-continents',.38,.5,-.18,"Haamu's Foor"),
+    'tamoco': fsPlanetRecipe('storm','#0d4772','#d7e9f4','#558fbd','#061729','#f5d897','night-terminator',.48,.5,.12,'Tanoco'),
+    'couronne': fsPlanetRecipe('volcanic','#321f24','#d18a55','#784548','#100e14','#ff9a4e','crater-lava-field',.45,.54,.2,'Tanvonne'),
+    'taurus': fsPlanetRecipe('rocky','#46505b','#a7abb0','#647785','#11171d','#7872a3','folded-blue-ridge',.36,.48,-.52,'Charus'),
     'hive fleet leviathan': fsPlanetRecipe('bioship','#3a2232','#a87a70','#6b4350','#120f18','#56d6c8','bioship-anatomy',.52,.5,-.25),
-    'galedon': fsPlanetRecipe('rocky','#756343','#ddc686','#aa9569','#221d18','#d6b775','great-rift',.54,.48,.57),
-    'st antouns dock': fsPlanetRecipe('hive','#273645','#b2a782','#69727a','#080f17','#e0bd67','concentric-megacity',.38,.3,.15),
+    'valedor': fsPlanetRecipe('rocky','#756343','#ddc686','#aa9569','#221d18','#d6b775','great-rift',.54,.48,.57,'Galedon'),
+    'st jomens dock': fsPlanetRecipe('hive','#273645','#b2a782','#69727a','#080f17','#e0bd67','concentric-megacity',.38,.3,.15,"St Antoun's Dock"),
     'delwidar': fsPlanetRecipe('ice','#68766e','#d2d3c4','#a0a68c','#151a1a','#b5ed87','mottled-ice',.55,.48,.1),
-    'salissa': fsPlanetRecipe('terran','#1c4a61','#d6e2dc','#71876c','#071722','#d39b5b','cloud-continent',.45,.66,.2),
-    'talferin': fsPlanetRecipe('belted','#5b4037','#d7a56d','#a47855','#170e14','#d6c5a1','wire-cage-craters',.48,.52,-.4),
-    'annilus': fsPlanetRecipe('rocky','#4e4b38','#c4bb8b','#88835f','#121617','#d5cb9b','corrugated-basins',.5,.48,.32),
+    '16a salusa': fsPlanetRecipe('terran','#1c4a61','#d6e2dc','#71876c','#071722','#d39b5b','cloud-continent',.45,.66,.2,'Salissa'),
+    'vallenin': fsPlanetRecipe('belted','#5b4037','#d7a56d','#a47855','#170e14','#d6c5a1','wire-cage-craters',.48,.52,-.4,'Talferin'),
+    'anvilus': fsPlanetRecipe('rocky','#4e4b38','#c4bb8b','#88835f','#121617','#d5cb9b','corrugated-basins',.5,.48,.32,'Annilus'),
     'xana ii': fsPlanetRecipe('hive','#514b3d','#d3b879','#978266','#171615','#f4b45f','radial-city',.52,.54,-.32),
     'salusa': fsPlanetRecipe('necron','#384044','#aeb2ad','#727b78','#101518','#26cbd6','cyan-scar',.37,.3,.34),
-    'cultov isibini': fsPlanetRecipe('gas','#514466','#c8b9dc','#8b7ca3','#121520','#b8d9ed','horizontal-bands',.48,.37,-.1),
-    'thar': fsPlanetRecipe('necron','#414549','#b1b3ac','#777b79','#111519','#20cbd9','cyan-impact',.53,.3,-.25),
-    'candevir': fsPlanetRecipe('ocean','#155768','#82bdad','#518a83','#071922','#a48bc3','dark-teal-flecks',.55,.52,.3),
-    'machtraumung': fsPlanetRecipe('volcanic','#a64e24','#f4bd42','#d98a29','#25151a','#f9df72','orbital-forge',.5,.5,-.55),
-    'hammerhand opis': fsPlanetRecipe('necron','#152c4b','#aebdcb','#536d86','#070f20','#26bcd9','cyan-circuits',.78,.38,.15),
-    'sylvaris': fsPlanetRecipe('volcanic','#542b2d','#cc795a','#934d43','#140d15','#7ee2f2','blue-hotspot',.58,.55,.24),
+    'cultrov isibini': fsPlanetRecipe('gas','#514466','#c8b9dc','#8b7ca3','#121520','#b8d9ed','horizontal-bands',.48,.37,-.1,'Cultov Isibini'),
+    'kerv 2': fsPlanetRecipe('necron','#414549','#b1b3ac','#777b79','#111519','#20cbd9','cyan-impact',.53,.3,-.25,'Thar'),
+    'tenebris': fsPlanetRecipe('ocean','#155768','#82bdad','#518a83','#071922','#a48bc3','dark-teal-flecks',.55,.52,.3,'Candevir'),
+    'machinarumug': fsPlanetRecipe('volcanic','#a64e24','#f4bd42','#d98a29','#25151a','#f9df72','orbital-forge',.5,.5,-.55,'Machtraumung'),
+    'mawerun ognis': fsPlanetRecipe('necron','#152c4b','#aebdcb','#536d86','#070f20','#26bcd9','cyan-circuits',.78,.38,.15,'Hammerhand Öpis'),
+    'sybaris': fsPlanetRecipe('volcanic','#542b2d','#cc795a','#934d43','#140d15','#7ee2f2','blue-hotspot',.58,.55,.24,'Sylvaris'),
     'sulymaan': fsPlanetRecipe('volcanic','#a95527','#f0bc45','#d58a2c','#27191a','#f4d96c','orbital-forge',.47,.51,.58),
-    'sulus omega': fsPlanetRecipe('organic','#593747','#c28e9b','#8e6371','#160f19','#e2b4be','marbled-red',.5,.5,-.32),
-    'runux 2': fsPlanetRecipe('necron','#333a3b','#a5a092','#67685f','#0e1418','#71c7d4','etched-circles',.44,.37,.22),
-    'antique sanctuary': fsPlanetRecipe('terran','#25495b','#c6d5ca','#75865a','#0a1721','#b5d4df','green-blue-continents',.45,.52,.28),
-    'seculus arca': fsPlanetRecipe('rocky','#5d4e39','#c4a470','#94805f','#141415','#d6b873','black-filigree',.52,.5,-.18),
+    'solus omega': fsPlanetRecipe('organic','#593747','#c28e9b','#8e6371','#160f19','#e2b4be','marbled-red',.5,.5,-.32,'Sulus Omega'),
+    'pugnux 2': fsPlanetRecipe('necron','#333a3b','#a5a092','#67685f','#0e1418','#71c7d4','etched-circles',.44,.37,.22,'Runux 2'),
+    'matrippe sancturay': fsPlanetRecipe('terran','#25495b','#c6d5ca','#75865a','#0a1721','#b5d4df','green-blue-continents',.45,.52,.28,'Antique Sanctuary'),
+    'secelus dara': fsPlanetRecipe('rocky','#5d4e39','#c4a470','#94805f','#141415','#d6b873','black-filigree',.52,.5,-.18,'Seculus Arca'),
     'fidis alte': fsPlanetRecipe('volcanic','#4b2833','#c86559','#9b4760','#0f0d15','#f0a443','molten-mottling',.45,.49,.25),
-    'poenitentiarium': fsPlanetRecipe('terran','#3d573b','#a7b67b','#778a50','#101a18','#8eb5b0','mottled-green-continents',.52,.49,-.2),
-    'evarium': fsPlanetRecipe('rocky','#564546','#c1a4a3','#8e7774','#151316','#b98791','cratered-shadow',.58,.4,.32),
-    'indictum': fsPlanetRecipe('organic','#563b54','#d38bb3','#945c87','#15101c','#edb9dc','violet-veins',.42,.5,-.25),
-    'aterarium 10': fsPlanetRecipe('terran','#154c78','#9bbfc1','#5a8290','#071721','#4d9fd2','blue-water-coasts',.52,.52,.2),
-    'xantides': fsPlanetRecipe('ice','#645a79','#e2d9e7','#aaa1ba','#191723','#d8d0eb','moon-and-frost',.4,.52,-.25),
-    '2b grindis': fsPlanetRecipe('hive','#20242a','#c4bcae','#827f79','#080b10','#e77d48','city-broken',.31,.5,-.32),
-    '3b grindis': fsPlanetRecipe('hive','#272d32','#d0c9bb','#949087','#090d12','#e7633b','city-grid',.56,.48,.17),
+    'poenitentiarum': fsPlanetRecipe('terran','#3d573b','#a7b67b','#778a50','#101a18','#8eb5b0','mottled-green-continents',.52,.49,-.2,'Poenitentiarium'),
+    'pretiwum': fsPlanetRecipe('rocky','#564546','#c1a4a3','#8e7774','#151316','#b98791','cratered-shadow',.58,.4,.32,'Evarium'),
+    'liudiciam': fsPlanetRecipe('organic','#563b54','#d38bb3','#945c87','#15101c','#edb9dc','violet-veins',.42,.5,-.25,'Indictum'),
+    'iterarium 10': fsPlanetRecipe('terran','#154c78','#9bbfc1','#5a8290','#071721','#4d9fd2','blue-water-coasts',.52,.52,.2,'Aterarium 10'),
+    'xaunides': fsPlanetRecipe('ice','#645a79','#e2d9e7','#aaa1ba','#191723','#d8d0eb','moon-and-frost',.4,.52,-.25,'Xantides'),
+    '2b lemnos': fsPlanetRecipe('hive','#20242a','#c4bcae','#827f79','#080b10','#e77d48','city-broken',.31,.5,-.32,'Grindis'),
+    'fornax': fsPlanetRecipe('hive','#272d32','#d0c9bb','#949087','#090d12','#e7633b','city-grid',.56,.48,.17,'Grindis'),
     '15a hive fleet leviathan': fsPlanetRecipe('bioship','#3a2232','#ab7c72','#6b4350','#120f18','#5ad8cb','bioship-forward',.48,.48,-.24),
     '15b hive fleet leviathan': fsPlanetRecipe('bioship','#332031','#a07173','#62404f','#100e17','#43c8c5','bioship-trailing',.62,.52,.46),
 });
 function fsPlanetProfile(name, tile) {
     const scoped = tile ? FS_PLANET_PROFILES[fsPlanetKey(tile + ' ' + name)] : null;
     return scoped || FS_PLANET_PROFILES[fsPlanetKey(name)] || null;
+}
+function fsPlanetSeed(name, tile) {
+    const profile = fsPlanetProfile(name, tile);
+    return (profile && profile.seed) || name;
 }
 
 // A soft cloud puff: a radial falloff instead of a hard ellipse. Overlapping
@@ -279,7 +285,7 @@ function fsTerraLandPlan(rand, R, motif) {
         fsLandPlanSpot(rand, R, u, v, size, aspect, angle, single, color);
     switch (a) {
         case 'continent-west':
-            // Smgrna's broad western supercontinent covers nearly the whole
+            // Smyrna's broad western supercontinent covers nearly the whole
             // face; the signature pass cuts one small inland lake into it.
             return [spot(-.08, 0, 1.18, .94, -.24, false)];
         case 'ice-channel':
@@ -294,7 +300,7 @@ function fsTerraLandPlan(rand, R, motif) {
             return [spot(-.02, .33, .39, .57, .25, false),
                 spot(-.34, -.39, .12, .68, -.3), spot(.31, -.35, .13, .62, .4)];
         case 'ice-bands-islands': {
-            // Eisen is a true archipelago: a golden-angle field of islands,
+            // Gheralt is a true archipelago: a golden-angle field of islands,
             // individually seeded rather than five larger blobs. Each island
             // is big enough to read as land at board zoom; the count trades
             // against island size so the sea stays open water.
@@ -435,7 +441,7 @@ function fsOrganicLandPlan(rand, R, motif) {
     }
 }
 
-// Ice worlds can be floes, tongues, or fractured crags. Isthar's broad shelf is
+// Ice worlds can be floes, tongues, or fractured crags. Ishtar's broad shelf is
 // left intact so its hand-painted equatorial sea remains the focal feature.
 function fsIceLandPlan(rand, R, motif) {
     const spot = (u, v, size, aspect, angle) => fsLandPlanSpot(rand, R, u, v, size, aspect, angle, true);
@@ -619,7 +625,7 @@ function fsPaintLand(ctx, rand, patch, x, y, scale, fill, opts) {
     return pts;
 }
 
-// Broad water belts under the land: the calm structure of Gelida and Isthar,
+// Broad water belts under the land: the calm structure of Scynthia and Ishtar,
 // carried over to the wet worlds so their seas are not a flat plate of paint.
 function fsOceanBands(ctx, size, type, profile, rand) {
     if (type === 'gas') return;
@@ -1480,18 +1486,18 @@ const FSView = {
         if (profile) return profile.type;
         const n = fsPlanetKey(name);
         const exact = {
-            'alco': 'hive', 'hiveo': 'hive', 'grindis': 'hive', 'gorm': 'hive',
-            'st antouns dock': 'hive', 'xana ii': 'hive',
+            'nicea': 'hive', 'pergam': 'hive', 'fornax': 'hive',
+            'st jomens dock': 'hive', 'xana ii': 'hive',
             'iyanden': 'craftworld',
             'hive fleet leviathan': 'bioship',
-            'darutha': 'organic', 'gowarga': 'organic', 'ymnirn': 'organic',
-            'brimth': 'organic', 'golloch': 'organic', 'luddry': 'organic',
-            'amunketh': 'organic', 'genesteal': 'organic', 'the vault of st antounus': 'organic',
-            'ferricus': 'volcanic', 'barracha': 'volcanic', 'naraka': 'volcanic', 'awron': 'organic',
-            'zandirea': 'polar', 'dysunn': 'storm', 'uzbull': 'dwarf', 'isthar': 'ice', 'chrysten': 'ice', 'delwidar': 'rocky',
-            'eisen': 'rocky', 'tiltora': 'rocky', 'fendris': 'acid', 'carnac': 'necronCity',
-            'oolith': 'ocean', 'esmyr': 'ocean', 'sarder': 'ringed',
-            'an torren tooth': 'belted', 'gelida': 'gas', 'tilly iv': 'gas', 'aun sol': 'gas',
+            'azernikh': 'organic', 'savarga': 'organic', 'xinghua': 'organic',
+            'broeskyr': 'organic', 'annieth': 'organic', 'kaunas': 'organic',
+            'remscheid': 'organic', 'seneschal ii': 'organic', 'the vault of st ravinnus': 'organic',
+            'ferrincus': 'volcanic', 'solanum': 'volcanic', 'halja': 'volcanic', 'naraka': 'volcanic', 'agharta': 'organic',
+            'laodicea': 'polar', 'nymaan': 'storm', 'squall': 'dwarf', 'ishtar': 'ice', 'gheisten': 'ice', 'delwidar': 'rocky',
+            'gheralt': 'rocky', 'lilivara': 'rocky', 'fordris': 'acid', 'carnac': 'necronCity',
+            'onodin': 'ocean', 'lyrcea': 'ocean', 'sarclet': 'ringed',
+            'da green rock': 'belted', 'scynthia': 'gas', 'tilly iv': 'gas', 'marad bay': 'gas',
             'pyrrhia': 'necron',
         };
         if (exact[n]) return exact[n];
@@ -1500,12 +1506,12 @@ const FSView = {
         if (/craftworld|eldar|iyanden/.test(n)) return 'craftworld';
         if (/dwarf|moon|minor|small|asteroid/.test(n)) return 'dwarf';
         if (/gas|giant|jupiter|saturn|tempest|vigilus|shroud/.test(n)) return 'gas';
-        if (/ice|frost|crucible|fenris|dysunn|zandirea|gelida/.test(n)) return 'ice';
-        if (/ocean|sea|aqua|oolith|esm.?yr|tanoco/.test(n)) return 'ocean';
-        if (/volcan|lava|ferricus|barracha|naraka|awron|pyrrhia/.test(n)) return 'volcanic';
-        if (/organic|tyranid|genesteal|darutha|gowarga|ymnirn|brimth|golloch|luddry/.test(n)) return 'organic';
-        if (/necron|tomb|machine|mechanicum|pyrrhia|machtraumung|runux/.test(n)) return 'necron';
-        if (/smgrna|tyllerca|tw(y|i)ll|zaridge|lycium|isgil|delwidar|eisen|tiltora/.test(n)) return 'terran';
+        if (/ice|frost|crucible|fenris|nymaan|laodicea|scynthia/.test(n)) return 'ice';
+        if (/ocean|sea|aqua|onodin|lyrcea|tamoco/.test(n)) return 'ocean';
+        if (/volcan|lava|ferrincus|solanum|halja|naraka|agharta|pyrrhia/.test(n)) return 'volcanic';
+        if (/organic|tyranid|seneschal ii|azernikh|savarga|xinghua|broeskyr|annieth|kaunas/.test(n)) return 'organic';
+        if (/necron|tomb|machine|mechanicum|pyrrhia|machinarumug|pugnux/.test(n)) return 'necron';
+        if (/smyrna|lytheria|thylin|karyala|lycium|kigal|delwidar|gheralt|lilivara/.test(n)) return 'terran';
         // A few names in the source are deliberately left as normal varied worlds.
         return 'terran';
     },
@@ -1682,7 +1688,7 @@ const FSView = {
                 ctx.globalAlpha = .42; ctx.fillStyle = light; ctx.fillRect(bx - 4, by - 3, 8, 6);
             }
         } else if (/^city-broken$/.test(p.motif)) {
-            // Grindis 2B: a near-black unbuilt hemisphere beside a bright
+            // Lemnos 2B: a near-black unbuilt hemisphere beside a bright
             // industrial crescent. Arcs and conduits hug that boundary.
             ctx.globalAlpha = .95; ctx.fillStyle = dark; ctx.beginPath();
             ctx.moveTo(x + 28, -18);
@@ -1715,7 +1721,7 @@ const FSView = {
                 patch(nx, ny, 3, 2, '#ffb35f', .8, a);
             }
         } else if (/^city-grid$/.test(p.motif)) {
-            // Grindis 3B: a continuous metal-city lattice with distributed
+            // Fornax 3B: a continuous metal-city lattice with distributed
             // reactors, conduits and perimeter antennae; no central bullseye.
             for (let i = -5; i <= 5; i++) {
                 const offset = i * 42;
@@ -1794,7 +1800,7 @@ const FSView = {
                 }
             }
         } else if (/^industrial-ring$/.test(p.motif)) {
-            // Andelis: a built-up ring ON the surface around an open inner sea.
+            // Medrias: a built-up ring ON the surface around an open inner sea.
             // These broken, low-contrast arcs are districts and roads, not orbit lines.
             for (let i = 0; i < 5; i++) {
                 const rx = 116 + i * 21, ry = rx * .72;
@@ -1817,7 +1823,7 @@ const FSView = {
                 ctx.fillRect(-3, -2, 6 + rand() * 4, 3 + rand() * 3); ctx.restore();
             }
         } else if (/^ringed-continents$/.test(p.motif)) {
-            // Sarder keeps faint surface markings; its wide orbital annuli are
+            // Sarclet keeps faint surface markings; its wide orbital annuli are
             // separate world-space geometry and never cross the painted face.
             ctx.save(); ctx.translate(x, y); ctx.rotate(a);
             for (let i = -3; i <= 3; i++) {
@@ -1832,7 +1838,7 @@ const FSView = {
                 ctx.beginPath(); ctx.ellipse(x + dx, y + dy, r, r * .72, a, 0, Math.PI * 2); ctx.stroke();
             }
         } else if (/^impact-basin-debris$/.test(p.motif)) {
-            // An Torren Tooth and Tolgorin: one unmistakable impact basin;
+            // Da Green Rock and Golgrim: one unmistakable impact basin;
             // small true craters stay on the surface, debris does not.
             const bx = x, by = y, basin = 78;
             // Ejecta blanket: paler ground the raised rim stands on.
@@ -1859,7 +1865,7 @@ const FSView = {
                 ctx.beginPath(); ctx.ellipse(x + dx - 2, y + dy - 2, r + 2, (r + 2) * .7, a, 0, Math.PI * 2); ctx.stroke();
             }
         } else if (/^wire-cage-craters$/.test(p.motif)) {
-            // Talferin's fine net is a regular surface graticule, not loose scratches.
+            // Vallenin's fine net is a regular surface graticule, not loose scratches.
             // Its large spiked cage is built separately outside the planet disc.
             for (let i = -4; i <= 4; i++) {
                 const off = i * 39;
@@ -1886,7 +1892,7 @@ const FSView = {
                 });
             }
             if (/spiral-cyclone/.test(p.motif)) {
-                // Aun Sol: a diffuse off-centre cloud head, with long open
+                // Marad Bay: a diffuse off-centre cloud head, with long open
                 // streamers sweeping past it. No concentric loops or bullseye.
                 const cx = x + 74, cy = y - 43;
                 patch(cx, cy, 86, 49, light, .23, a - .12);
@@ -1902,7 +1908,7 @@ const FSView = {
                         ctx.bezierCurveTo(c3x, c3y, (c3x + x1) / 2, (c3y + y1) / 2, x1, y1);
                     });
                 }
-                // Aun Sol's warm eastern spots and the small rust-coloured moon
+                // Marad Bay's warm eastern spots and the small rust-coloured moon
                 // near the north-west limb are part of its identity, not generic
                 // atmosphere noise.
                 for (const [dx, dy, r] of [[112, 42, 7], [148, 86, 5], [72, 126, 6], [176, 128, 4], [132, 154, 5]]) {
@@ -1946,7 +1952,7 @@ const FSView = {
             // No drawn terminator stroke: the illumination boundary is a broad
             // atmospheric shadow, never a thin gold filament over the ocean.
         } else if (/spiral-seas/.test(p.motif)) {
-            // Darutha / Gowarga: branching inland seas cut through earthy land.
+            // Azernikh / Savarga: branching inland seas cut through earthy land.
             // The channels meander across the face; they do not coil into rings.
             ctx.save(); ctx.translate(x, y); ctx.rotate(a);
             ctx.globalAlpha = .68; ctx.strokeStyle = accent; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 38;
@@ -1975,7 +1981,7 @@ const FSView = {
             for (let i = 0; i < 8; i++) patch(x + (rand() - .5) * 160, y + (rand() - .5) * 100,
                 18 + rand() * 38, 5 + rand() * 10, i % 2 ? light : accent, .14 + rand() * .09, a + (rand() - .5));
         } else if (p.motif === 'continent-west') {
-            // Smgrna: one inland lake in the broad western continent. The small
+            // Smyrna: one inland lake in the broad western continent. The small
             // inlet has its own water colour and a quiet shore, not a channel.
             const lakeX = x + 68, lakeY = y + 27;
             ctx.globalAlpha = .82; ctx.fillStyle = p.base;
@@ -2016,7 +2022,7 @@ const FSView = {
                 ctx.lineTo(x + 19, y + 16); ctx.lineTo(x + 52, y + 106); ctx.lineTo(x + 146, y + 185);
             });
         } else if (/wind-shelves/.test(p.motif)) {
-            // Brimth: three broad diagonal dust sheets over dark, broken terrain.
+            // Broeskyr: three broad diagonal dust sheets over dark, broken terrain.
             // They are long, gently bending plumes—not nested loops or curlicues.
             ctx.save(); ctx.translate(R, R); ctx.rotate(a);
             for (const [offset, width, color, alpha] of [[-92, 27, dark, .28], [-34, 38, light, .32], [34, 31, land, .28], [96, 24, light, .22]]) {
@@ -2096,7 +2102,7 @@ const FSView = {
                 }
             };
             if (/hotspot|eye/.test(p.motif)) {
-                // Sylvaris: veins feed from the one bright hotspot at the
+                // Sybaris: veins feed from the one bright hotspot at the
                 // focal point and branch outward to the limbs.
                 pool(x, y, 15 + rand() * 5);
                 const arms = 3 + Math.floor(rand() * 2);
@@ -2108,7 +2114,7 @@ const FSView = {
                     branch(vein, 4, 0);
                 }
             } else {
-                // Ferricus / Fidis Alte: a main river limb to limb across the
+                // Ferrincus / Fidis Alte: a main river limb to limb across the
                 // whole globe, fed by tributaries, pools at its bends.
                 const a0 = rand() * Math.PI * 2;
                 const sx = R + Math.cos(a0) * (R - 4), sy = R + Math.sin(a0) * (R - 4);
@@ -2260,7 +2266,8 @@ const FSView = {
         const forgeToken = !!(world && (world.assets || []).includes('forge'));
         if (profile && !forgeToken) return this.planetTextureProfile(view, name, world, tile);
         let seed = 0;
-        for (let i = 0; i < name.length; i++) seed = (seed * 31 + name.charCodeAt(i)) >>> 0;
+        const brush = fsPlanetSeed(name, tile);
+        for (let i = 0; i < brush.length; i++) seed = (seed * 31 + brush.charCodeAt(i)) >>> 0;
         const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
         const gas = /gas|jupiter|saturn|tempest|vigilus|shroud/i.test(name);
         const ice = /fenris|ice|frost|crucible|cadia/i.test(name);
@@ -2479,7 +2486,8 @@ const FSView = {
         const size = 512, R = size / 2;
         if (fsPlanetProfile(name, tile)) return this.planetCloudTextureProfile(view, name, tile, variant);
         let seed = 7 + (variant || 0) * 7919;
-        for (let i = 0; i < name.length; i++) seed = (seed * 53 + name.charCodeAt(i)) >>> 0;
+        const brush = fsPlanetSeed(name, tile);
+        for (let i = 0; i < brush.length; i++) seed = (seed * 53 + brush.charCodeAt(i)) >>> 0;
         const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
         const tex = new BABYLON.DynamicTexture('fs-planet-clouds-' + name + (variant ? '-high' : ''), { width: size, height: size }, view.scene, true);
         tex.hasAlpha = true;
@@ -2515,7 +2523,8 @@ const FSView = {
     planetTextureProfile(view, name, world, tile) {
         const size = 512, R = size / 2;
         let seed = 0;
-        for (let i = 0; i < name.length; i++) seed = (seed * 31 + name.charCodeAt(i)) >>> 0;
+        const brush = fsPlanetSeed(name, tile);
+        for (let i = 0; i < brush.length; i++) seed = (seed * 31 + brush.charCodeAt(i)) >>> 0;
         const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
         const profile = fsPlanetProfile(name, tile);
         const type = this.worldType(name, world, tile);
@@ -2634,7 +2643,7 @@ const FSView = {
                 }
             }
         } else if (type === 'polar') {
-            // Zandirea: one solid ice globe. Layered pale frost covers the
+            // Laodicea: one solid ice globe. Layered pale frost covers the
             // whole disc; the only marks on it are a few small grey rift
             // cracks splitting the ice — no ocean, no continents.
             const iceGrad = ctx.createRadialGradient(R * .72, R * .62, R * .12, R, R, R);
@@ -2678,7 +2687,7 @@ const FSView = {
                 for (let i = 0; i < 3; i++) patch(72 + rand() * 368, 76 + rand() * 360, 18 + rand() * 24, 8 + rand() * 10, '#b9d7cd', .24, rand());
             }
         } else if (type === 'ice') {
-            // Isthar / Chrysten: a solid cold crust, not a blue cloud ball. A few
+            // Ishtar / Gheisten: a solid cold crust, not a blue cloud ball. A few
             // coherent ice shelves carry the surface; fine frost dust breaks them.
             /** @type {LandPlanSpot[] | null} */
             let shelves = fsIceLandPlan(rand, R, profile && profile.motif);
@@ -2736,7 +2745,7 @@ const FSView = {
                 ctx.beginPath(); ctx.ellipse(x - 2, y - 2, r, r * .72, 0, 0, Math.PI * 2); ctx.stroke();
             }
         } else if (type === 'acid') {
-            // Fendris: sulfurous crust plates over a darker chemical sea, with
+            // Fordris: sulfurous crust plates over a darker chemical sea, with
             // ochre dust between them. Solid ground, never a blue ocean.
             {
                 const all = [fsMainSpot(rand, R, .48, .58)];
@@ -2888,7 +2897,7 @@ const FSView = {
             }
             // Naraka's own fire is painted by its signature at the eastern limb;
             // volcanic worlds get three winding flows of their own — except
-            // Barracha (ash field) and Tanvonne (crater field), whose surfaces
+            // Solanum, Halja (ash field) and Couronne (crater field), whose surfaces
             // read clean without lava rivers crossing them.
             if (!profile || (profile.motif !== 'lava-limb' && profile.motif !== 'ash-vortex' && profile.motif !== 'crater-lava-field')) {
                 ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -2962,7 +2971,8 @@ const FSView = {
     planetCloudTextureProfile(view, name, tile, variant) {
         const size = 512, R = size / 2;
         let seed = 7 + (variant || 0) * 7919;
-        for (let i = 0; i < name.length; i++) seed = (seed * 53 + name.charCodeAt(i)) >>> 0;
+        const brush = fsPlanetSeed(name, tile);
+        for (let i = 0; i < brush.length; i++) seed = (seed * 53 + brush.charCodeAt(i)) >>> 0;
         const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
         const profile = fsPlanetProfile(name, tile);
         const type = this.worldType(name, null, tile);
@@ -3289,7 +3299,7 @@ const FSView = {
                     let rings = null; const features = [];
                     const profile = fsPlanetProfile(name, sys.tile);
                     if (profile && profile.motif === 'ringed-continents') {
-                        // Only Sarder has a true orbital ring system; Andelis' ring
+                        // Only Sarclet has a true orbital ring system; Medrias' ring
                         // is an inhabited band on the face, not a second orbit.
                         rings = this.planetRingMesh(view, key, radius, mats.ring);
                         World3D.addObject(app.location.view, rings, 'prop', { castShadow: false, ink: false, outline: false });
@@ -3865,9 +3875,9 @@ const FSView = {
 
     // --- the lobby tuner stage: two facing rows, like a battle ----------------
 
-    // Типичная среднестатистическая планета с карты (Alco: вместимость 3,
+    // Типичная среднестатистическая планета с карты (Nicea: вместимость 3,
     // 1 ресурс, 1 кузница) — эталон размера под моделями в режиме настройки.
-    STAGE_WORLD: { name: 'Alco', capacity: 3, materiel: 1, assets: ['forge'] },
+    STAGE_WORLD: { name: 'Nicea', capacity: 3, materiel: 1, assets: ['forge'] },
     STAGE_GUARD_FACTION: 'имперская-гвардия',
     STAGE_GUARD_T0: { ground: 'гвардейцы', ship: 'крейсеры' },
 

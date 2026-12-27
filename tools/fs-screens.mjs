@@ -7339,30 +7339,30 @@ screen('planet-stage-1', 'режим «Все планеты»: сцена вы�
                 }
             }
             // The same name on two tiles is two different printings.
-            const grindis = worlds.filter(w => w.name === 'Grindis');
-            if (grindis.length >= 2) {
-                const a = view.planetMaterials.get(grindis[0].tile + ':' + grindis[0].name);
-                const b = view.planetMaterials.get(grindis[1].tile + ':' + grindis[1].name);
-                if (!a || !b || a === b) return 'Grindis на разных тайлах делит один материал';
+            const lemnos = worlds.filter(w => w.name === 'Lemnos');
+            if (lemnos.length >= 2) {
+                const a = view.planetMaterials.get(lemnos[0].tile + ':' + lemnos[0].name);
+                const b = view.planetMaterials.get(lemnos[1].tile + ':' + lemnos[1].name);
+                if (!a || !b || a === b) return 'Lemnos на разных тайлах делит один материал';
             }
             // The signature constructions of the board are on the stage too:
-            // Sarder's ring system, Talferin's wire cage, Tolgorin's debris belt.
+            // Sarclet's ring system, Vallenin's wire cage, Golgrim's debris belt.
             const stagePlanet = name => {
                 const p = stage.find(w => w.name.toLowerCase() === name);
                 return p && view.planets.get('stage:' + p.id);
             };
-            const sarder = stagePlanet('sarder');
-            if (!sarder || !sarder.rings) return 'у Сардера на сцене нет его кольцевой системы';
-            const talferin = stagePlanet('talferin');
-            if (!talferin || !(talferin.features || []).length) return 'у Талферина на сцене нет проволочного каркаса';
-            const tolgorin = stagePlanet('tolgorin');
-            if (!tolgorin || !(tolgorin.features || []).length) return 'у Толгорина на сцене нет пояса осколков';
+            const sarclet = stagePlanet('sarclet');
+            if (!sarclet || !sarclet.rings) return 'у Сарклета на сцене нет его кольцевой системы';
+            const vallenin = stagePlanet('vallenin');
+            if (!vallenin || !(vallenin.features || []).length) return 'у Валленина на сцене нет проволочного каркаса';
+            const golgrim = stagePlanet('golgrim');
+            if (!golgrim || !(golgrim.features || []).length) return 'у Голгрима на сцене нет пояса осколков';
             // Clearing takes every stage world away and keeps the shared materials.
-            const mats = view.planetMaterials.get('1A:Alco');
+            const mats = view.planetMaterials.get('1A:Nicea');
             FS_VIEW.clearPlanetStage(view);
             if (view.planetStage) return 'сцена планет не очистила список миров';
             if ([...view.planets.keys()].some(k => k.startsWith('stage:'))) return 'сцена планет оставила фигуры на столе';
-            if (!mats || view.planetMaterials.get('1A:Alco') !== mats) return 'очистка сцены уничтожила общий материал планеты';
+            if (!mats || view.planetMaterials.get('1A:Nicea') !== mats) return 'очистка сцены уничтожила общий материал планеты';
             return true;
         } finally {
             B.DynamicTexture = originalTexture;
@@ -7477,12 +7477,12 @@ screen('planet-view-ui-1', 'режим «Все планеты» в лобби: 
             }
             if (app.camera.zoomTarget !== 0.5) return 'камера не отошла на широкий зум при входе в режим: ' + app.camera.zoomTarget;
             // A list row flies the camera to its planet, close up.
-            const sarder = stage.find(w => w.name === 'Sarder');
-            const row = rows.find(r => textsOf(r).some(t => /Sarder/.test(t)));
-            if (!row || !sarder) return 'в списке нет Сардера';
+            const sarclet = stage.find(w => w.name === 'Sarclet');
+            const row = rows.find(r => textsOf(r).some(t => /Sarclet/.test(t)));
+            if (!row || !sarclet) return 'в списке нет Сарклета';
             row.click();
-            if (!app.camera.focused || Math.abs(app.camera.focused[0] - sarder.x) > .01 || Math.abs(app.camera.focused[1] - sarder.z) > .01) {
-                return 'клик по Сардеру не навёл камеру на его место сцены: ' + app.camera.focused;
+            if (!app.camera.focused || Math.abs(app.camera.focused[0] - sarclet.x) > .01 || Math.abs(app.camera.focused[1] - sarclet.z) > .01) {
+                return 'клик по Сарклету не навёл камеру на его место сцены: ' + app.camera.focused;
             }
             if (app.camera.zoomTarget !== 3) return 'камера не приблизилась к планете: зум ' + app.camera.zoomTarget;
             // Switching to another mode takes the planet stage away.
@@ -7599,19 +7599,19 @@ screen('faction-unit-models-2', 'FSModelLoaders разбирает Хелебо�
 //  Обе картины рисуются на 2D-холсте, поэтому подменяем DynamicTexture
 //  записывающей заглушкой и смотрим, куда легли пути и эллипсы.
 // ============================================================================
-screen('planet-prototypes', 'у каждого названного мира свой рецепт: Карнак — некронский город, Ан Торрен Туз — мир с поясом обломков', () => {
-    const expected = { Zandirea: 'polar', Fendris: 'acid', Carnac: 'necronCity', Isthar: 'ice', Pyrrhia: 'necron', 'An Torren Tooth': 'belted' };
+screen('planet-prototypes', 'у каждого названного мира свой рецепт: Карнак — некронский город, Да Грин Рок — мир с поясом обломков', () => {
+    const expected = { Laodicea: 'polar', Fordris: 'acid', Carnac: 'necronCity', Ishtar: 'ice', Pyrrhia: 'necron', 'Da Green Rock': 'belted' };
     for (const [name, type] of Object.entries(expected)) {
         const got = FS_VIEW.worldType(name);
         if (got !== type) return name + ' классифицирован как ' + got + ', ждали ' + type;
     }
     const profiles = vm.runInContext('FS_PLANET_PROFILES', ctx);
     if (!profiles || !profiles['carnac']) return 'у Карнака нет собственного рецепта поверхности';
-    if (!profiles['an torren tooth']) return 'у Ан Торрен Туз нет собственного рецепта поверхности';
+    if (!profiles['da green rock']) return 'у Да Грин Рока нет собственного рецепта поверхности';
     if (profiles['carnac'].motif !== 'necropolis-rings') return 'у Карнака потерян рисунок некрополя: ' + profiles['carnac'].motif;
-    if (profiles['an torren tooth'].motif !== 'impact-basin-debris') return 'у Ан Торрен Туз потерян пояс обломков: ' + profiles['an torren tooth'].motif;
-    if (FS_VIEW.worldDiameter('Isthar') !== FS_VIEW.PLANET_D) return 'Isthar ошибочно уменьшен до карлика';
-    if (!(FS_VIEW.worldDiameter('Uzbull') < FS_VIEW.PLANET_D)) return 'карликовый Uzbull не уменьшен';
+    if (profiles['da green rock'].motif !== 'impact-basin-debris') return 'у Да Грин Рока потерян пояс обломков: ' + profiles['da green rock'].motif;
+    if (FS_VIEW.worldDiameter('Ishtar') !== FS_VIEW.PLANET_D) return 'Ishtar ошибочно уменьшен до карлика';
+    if (!(FS_VIEW.worldDiameter('Squall') < FS_VIEW.PLANET_D)) return 'карликовый Squall не уменьшен';
     // The belt is a set of real orbiting fragments, not a ring painted on the
     // surface. Check the meshes carry their own lane, height and speed.
     const savedBabylon = ctx.BABYLON;
@@ -7713,15 +7713,15 @@ screen('planet-paint-1', 'у планет есть разные устойчив
         if (quadrants.some(n => n < 3)) return 'облака не во всех четвертях: ' + quadrants.join('/');
         // Even a dry, rocky world keeps a thin high veil; the planet should
         // never become a dead printed disc.
-        FS_VIEW.planetCloudTexture(view, 'Umar', null, '?');
-        if (canvases.at(-1).ellipses.length < 4) return 'у сухого мира Умар нет высоких облаков';
-        FS_VIEW.planetCloudTexture(view, 'Eisen', null, '?');
-        if (canvases.at(-1).ellipses.length < 8) return 'у Эйзена слишком мало облаков';
+        FS_VIEW.planetCloudTexture(view, 'Vimur', null, '?');
+        if (canvases.at(-1).ellipses.length < 4) return 'у сухого мира Вимур нет высоких облаков';
+        FS_VIEW.planetCloudTexture(view, 'Gheralt', null, '?');
+        if (canvases.at(-1).ellipses.length < 8) return 'у Геральта слишком мало облаков';
 
         // 4. Мир-кузня: плита выложена по широте и долготе и спроецирована на
         //    шар. Клетки у края обязаны быть уже, чем в центре, — иначе это
         //    просто фотография, наклеенная на круг.
-        FS_VIEW.planetTexture(view, 'Alco', { name: 'Alco', capacity: 3, materiel: 1, assets: ['forge'] });
+        FS_VIEW.planetTexture(view, 'Nicea', { name: 'Nicea', capacity: 3, materiel: 1, assets: ['forge'] });
         const forge = canvases.at(-1);
         const box = pts => {
             const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
@@ -7753,29 +7753,29 @@ screen('planet-paint-1', 'у планет есть разные устойчив
         FS_VIEW.planetTexture(view, 'Carnac', null, '13A');
         const carnac = canvases.at(-1);
         if (carnac.rects.length < 100) return 'у Карнака слишком мало городских кварталов: ' + carnac.rects.length;
-        FS_VIEW.planetTexture(view, 'An Torren Tooth', null, '11A');
+        FS_VIEW.planetTexture(view, 'Da Green Rock', null, '11A');
         const torren = canvases.at(-1);
-        if (!torren.fills.length) return 'у Ан Торрен Туз нет поверхности';
+        if (!torren.fills.length) return 'у Да Грин Рока нет поверхности';
 
-        // 6. Eisен и Dysunn попадали в случайные ледяные трещины и штормовые
+        // 6. Gheralt и Nymaan попадали в случайные ледяные трещины и штормовые
         //    дуги. Теперь у них только широкая фактура поверхности.
-        FS_VIEW.planetTexture(view, 'Eisen', null, '?');
-        if (canvases.at(-1).strokes.some(p => p.pts.length >= 20 && !p.closed)) return 'у Eisen остались случайные ломаные линии';
-        FS_VIEW.planetTexture(view, 'Dysunn', null, '?');
-        if (canvases.at(-1).strokes.some(p => p.pts.length >= 20 && !p.closed)) return 'у Dysunn остались случайные завихрения';
-        const drawEisenIslands = () => {
-            FS_VIEW.planetTexture(view, 'Eisen', null, '?');
+        FS_VIEW.planetTexture(view, 'Gheralt', null, '?');
+        if (canvases.at(-1).strokes.some(p => p.pts.length >= 20 && !p.closed)) return 'у Gheralt остались случайные ломаные линии';
+        FS_VIEW.planetTexture(view, 'Nymaan', null, '?');
+        if (canvases.at(-1).strokes.some(p => p.pts.length >= 20 && !p.closed)) return 'у Nymaan остались случайные завихрения';
+        const drawGheraltIslands = () => {
+            FS_VIEW.planetTexture(view, 'Gheralt', null, '?');
             return canvases.at(-1).fills.filter(p => p.closed && p.pts.length === 11);
         };
-        const eisenIslands = drawEisenIslands();
-        if (eisenIslands.length !== 25) return 'у Эйзена должно быть двадцать пять островов: ' + eisenIslands.length;
-        const islandTooLarge = eisenIslands.some(p => {
+        const gheraltIslands = drawGheraltIslands();
+        if (gheraltIslands.length !== 25) return 'у Геральта должно быть двадцать пять островов: ' + gheraltIslands.length;
+        const islandTooLarge = gheraltIslands.some(p => {
             const xs = p.pts.map(point => point[0]), ys = p.pts.map(point => point[1]);
             return Math.max(...xs) - Math.min(...xs) > 70 || Math.max(...ys) - Math.min(...ys) > 70;
         });
-        if (islandTooLarge) return 'острова Эйзена стали слишком крупными';
+        if (islandTooLarge) return 'острова Геральта стали слишком крупными';
         const islandShape = spots => JSON.stringify(spots.map(p => p.pts));
-        if (islandShape(drawEisenIslands()) !== islandShape(eisenIslands)) return 'архипелаг Эйзена меняется при повторной отрисовке';
+        if (islandShape(drawGheraltIslands()) !== islandShape(gheraltIslands)) return 'архипелаг Геральта меняется при повторной отрисовке';
 
         // 7. Настоящий рельеф не трогаем: лавовые разломы Нараки остаются.
         FS_VIEW.planetTexture(view, 'Naraka', null, '?');
@@ -7790,52 +7790,54 @@ screen('planet-paint-1', 'у планет есть разные устойчив
                     aspect: args[7] && args[7].aspect, single: args[7] && args[7].single });
                 return original.apply(this, args);
             };
-            try { FS_VIEW.planetTexture(view, name, null, '?'); }
+            // '16A:Salusa' names the printing of one tile, plain 'Salusa' the default one.
+            const [world, tile] = name.split(':').reverse();
+            try { FS_VIEW.planetTexture(view, world, null, tile || '?'); }
             finally { ctx.fsPaintLand = original; }
             return calls;
         };
         const separated = spots => spots.every((a, i) => spots.slice(i + 1).every(b =>
             Math.hypot(a.x - b.x, a.y - b.y) > (a.scale + b.scale) * 1.35));
-        const zaridge = sampleLand('Zaridge');
-        if (zaridge.length !== 3 || !separated(zaridge)) return 'у Зариджа должно быть три отдельных материка: ' + zaridge.length;
-        if (new Set(zaridge.map(spot => spot.fill)).size !== 3) return 'три материка Зариджа должны отличаться цветом';
-        const tyllerca = sampleLand('Tyllerca');
-        if (tyllerca.length !== 4 || !separated(tyllerca)) return 'у Тиллерки пропали обломанные материки: ' + tyllerca.length;
-        const braid = sampleLand('Caerfridous');
+        const karyala = sampleLand('Karyala');
+        if (karyala.length !== 3 || !separated(karyala)) return 'у Карьялы должно быть три отдельных материка: ' + karyala.length;
+        if (new Set(karyala.map(spot => spot.fill)).size !== 3) return 'три материка Карьялы должны отличаться цветом';
+        const lytheria = sampleLand('Lytheria');
+        if (lytheria.length !== 4 || !separated(lytheria)) return 'у Литерии пропали обломанные материки: ' + lytheria.length;
+        const braid = sampleLand('Venefirous');
         if (braid.length !== 3 || braid.some(p => p.aspect >= .5)) return 'у Кэрфридуса пропала узкая водная коса';
-        const western = sampleLand('Smgrna');
+        const western = sampleLand('Smyrna');
         if (western.length !== 1 || western[0].scale < R * 1.05 || western[0].single !== false
             || Math.abs(western[0].x - R) > R * .2 || Math.abs(western[0].y - R) > R * .2) {
-            return 'у Смгрны нет почти сплошного материка';
+            return 'у Смирны нет почти сплошного материка';
         }
-        FS_VIEW.planetTexture(view, 'Smgrna', null, '?');
-        const smgrnaMap = canvases.at(-1);
+        FS_VIEW.planetTexture(view, 'Smyrna', null, '?');
+        const smyrnaMap = canvases.at(-1);
         const lakeX = .32 * size + 68, lakeY = .36 * size + 27;
-        const lake = smgrnaMap.ellipses.some(e => Math.abs(e.x - lakeX) < .01 && Math.abs(e.y - lakeY) < .01
+        const lake = smyrnaMap.ellipses.some(e => Math.abs(e.x - lakeX) < .01 && Math.abs(e.y - lakeY) < .01
             && e.rx === 15 && e.ry === 9);
-        const lakeShore = smgrnaMap.ellipses.some(e => Math.abs(e.x - lakeX) < .01 && Math.abs(e.y - lakeY) < .01
+        const lakeShore = smyrnaMap.ellipses.some(e => Math.abs(e.x - lakeX) < .01 && Math.abs(e.y - lakeY) < .01
             && e.rx === 18 && e.ry === 12);
-        if (!lake || !lakeShore) return 'на материке Смгрны пропало небольшое озеро с берегом';
-        const sanctuary = sampleLand('Antique Sanctuary');
+        if (!lake || !lakeShore) return 'на материке Смирны пропало небольшое озеро с берегом';
+        const sanctuary = sampleLand('Matrippe Sancturay');
         if (sanctuary.length !== 2 || !separated(sanctuary) || sanctuary[0].fill === sanctuary[1].fill) {
-            return 'континенты Святилища Древних должны быть отдельными и разных цветов';
+            return 'континенты Matrippe Sancturay должны быть отдельными и разных цветов';
         }
-        const rocky = sampleLand('Umar');
-        if (rocky.length !== 2) return 'скальные террасы Умара не разделены: ' + rocky.length;
-        const organic = sampleLand('Darutha');
-        if (organic.length !== 2) return 'живая суша Даруты не обрамляет внутренние моря: ' + organic.length;
-        const ice = sampleLand('Lemmos');
-        if (ice.length !== 3) return 'ледяные языки Леммоса не распались на отдельные шельфы: ' + ice.length;
-        const lavaField = sampleLand('Tanvonne');
-        if (lavaField.length !== 4) return 'базальтовая корка Танвонна не расколота: ' + lavaField.length;
-        const forgeWorld = sampleLand('Machtraumung');
-        const forgeProfile = vm.runInContext("FS_PLANET_PROFILES['machtraumung']", ctx);
-        if (forgeWorld.length !== 2 || FS_VIEW.worldType('Machtraumung', null, '?') !== 'volcanic'
+        const rocky = sampleLand('Vimur');
+        if (rocky.length !== 2) return 'скальные террасы Вимура не разделены: ' + rocky.length;
+        const organic = sampleLand('Azernikh');
+        if (organic.length !== 2) return 'живая суша Азерниха не обрамляет внутренние моря: ' + organic.length;
+        const ice = sampleLand('Lemnos');
+        if (ice.length !== 3) return 'ледяные языки Лемноса не распались на отдельные шельфы: ' + ice.length;
+        const lavaField = sampleLand('Couronne');
+        if (lavaField.length !== 4) return 'базальтовая корка Куронны не расколота: ' + lavaField.length;
+        const forgeWorld = sampleLand('Machinarumug');
+        const forgeProfile = vm.runInContext("FS_PLANET_PROFILES['machinarumug']", ctx);
+        if (forgeWorld.length !== 2 || FS_VIEW.worldType('Machinarumug', null, '?') !== 'volcanic'
             || !forgeProfile || forgeProfile.motif !== 'orbital-forge') {
             return 'у мира-кузни Махтраумунг пропали базальтовые плиты или его особый мотив';
         }
-        const impact = sampleLand('An Torren Tooth');
-        if (impact.length !== 1) return 'у Ан Торрен Туза изменён особый ударный ландшафт';
+        const impact = sampleLand('Da Green Rock');
+        if (impact.length !== 1) return 'у Да Грин Рока изменён особый ударный ландшафт';
         // Снимки владельца: сплошной ледок, разломы, кратер на всю планету.
         {
             const boxOf = p => {
@@ -7844,36 +7846,36 @@ screen('planet-paint-1', 'у планет есть разные устойчив
                     cx: (Math.min(...xs) + Math.max(...xs)) / 2, cy: (Math.min(...ys) + Math.max(...ys)) / 2 };
             };
             const canvasOf = name => { FS_VIEW.planetTexture(view, name, null, '?'); return canvases.at(-1); };
-            const zand = canvasOf('Zandirea');
+            const zand = canvasOf('Laodicea');
             const riverOf = cv => cv.fills.some(p => {
                 if (!p.closed) return false;
                 const b = boxOf(p);
                 return b.w > 400 && b.h > 60 && Math.abs(b.cy - R) < 70 && p.pts.length < 40;
             });
-            if (riverOf(zand)) return 'у Зандииры осталась река по экватору';
+            if (riverOf(zand)) return 'у Лаодикеи осталась река по экватору';
             const cracks = zand.strokes.filter(p => p.pts.length >= 3 && p.pts.length <= 8);
-            if (cracks.length < 6) return 'у Зандииры нет серых разломов: ' + cracks.length;
-            const isth = canvasOf('Isthar');
-            if (riverOf(isth)) return 'у Истара осталась река по экватору';
+            if (cracks.length < 6) return 'у Лаодикеи нет серых разломов: ' + cracks.length;
+            const isth = canvasOf('Ishtar');
+            if (riverOf(isth)) return 'у Иштара осталась река по экватору';
             // Большой кратер: широкая эллиптическая чаша с ободом у центра.
-            const torrenNow = canvasOf('An Torren Tooth');
+            const torrenNow = canvasOf('Da Green Rock');
             const craters = torrenNow.ellipses.filter(e => e.rx >= 74 && e.rx <= 84 && e.ry / e.rx > .7 && e.ry / e.rx < .95);
-            if (!craters.length || !craters.some(e => Math.hypot(e.x - R, e.y - R) < R * .55)) return 'у Ан Торрен Туза нет заметного кратера: ' + craters.length;
+            if (!craters.length || !craters.some(e => Math.hypot(e.x - R, e.y - R) < R * .55)) return 'у Да Грин Рока нет заметного кратера: ' + craters.length;
             const rim = torrenNow.ellipses.filter(e => e.rx >= 82 && e.rx <= 92 && e.ry / e.rx > .7 && e.ry / e.rx < .95);
-            if (!rim.length) return 'у Ан Торрен Туза нет обода кратера';
+            if (!rim.length) return 'у Да Грин Рока нет обода кратера';
             // Линии от кратера не уходят тонкой струёй к какому-то краю диска.
             const streams = torrenNow.strokes.filter(p => p.pts.length >= 3 && boxOf(p).w < 60 && boxOf(p).h > 150);
-            if (streams.length) return 'у Ан Торрен Туза остались линии от кратера: ' + streams.length;
-            // Barracha и Tanvonne: лавовых рек через планету нет — только корка и кратеры.
+            if (streams.length) return 'у Да Грин Рока остались линии от кратера: ' + streams.length;
+            // Solanum, Halja и Couronne: лавовых рек через планету нет — только корка и кратеры.
             const limbOf = q => Math.hypot(q[0] - R, q[1] - R) > R - 14;
-            for (const name of ['Barracha', 'Tanvonne']) {
+            for (const name of ['Solanum', 'Halja', 'Couronne']) {
                 const rivers = canvasOf(name).strokes.filter(p => p.pts.length === 2
                     && limbOf(p.pts[0]) && limbOf(p.pts[1])
                     && Math.hypot(p.pts[0][0] - p.pts[1][0], p.pts[0][1] - p.pts[1][1]) > R * 1.2);
                 if (rivers.length) return 'у ' + name + ' остались лавовые реки через всю планету: ' + rivers.length;
             }
             // Лавовые реки: русло от лимба до лимба с притоками, а не веер штрихов.
-            for (const name of ['Ferricus', 'Fidis Alte']) {
+            for (const name of ['Ferrincus', 'Fidis Alte']) {
                 const paths = canvasOf(name).strokes.filter(p => p.pts.length >= 3);
                 const main = paths.filter(p => p.pts.length >= 4
                     && limbOf(p.pts[0]) && limbOf(p.pts[p.pts.length - 1])
@@ -7881,24 +7883,24 @@ screen('planet-paint-1', 'у планет есть разные устойчив
                 if (main.length < 2) return 'у ' + name + ' нет главного русла от края до края: ' + main.length;
                 if (paths.length < 12) return 'у ' + name + ' русло без притоков: путей ' + paths.length;
             }
-            // Сильварис: жилы расходятся от одной горячей точки ветвящимся рисунком.
-            const sylPaths = canvasOf('Sylvaris').strokes.filter(p => p.pts.length >= 4);
-            if (sylPaths.length < 6) return 'у Сильвариса жилы не ветвятся от горячей точки: ' + sylPaths.length;
+            // Сибарис: жилы расходятся от одной горячей точки ветвящимся рисунком.
+            const sylPaths = canvasOf('Sybaris').strokes.filter(p => p.pts.length >= 4);
+            if (sylPaths.length < 6) return 'у Сибариса жилы не ветвятся от горячей точки: ' + sylPaths.length;
         }
-        const isthar = sampleLand('Isthar');
-        if (isthar.length !== 1) return 'у Истара потерян цельный шельф';
+        const ishtar = sampleLand('Ishtar');
+        if (ishtar.length !== 1) return 'у Иштара потерян цельный шельф';
         const naraka = sampleLand('Naraka');
         if (naraka.length !== 1 || !canvases.at(-1).strokes.length) return 'у Нараки нарушен особый лавовый край';
-        const layouts = [zaridge, tyllerca, braid, western, rocky, organic, ice, lavaField, forgeWorld]
+        const layouts = [karyala, lytheria, braid, western, rocky, organic, ice, lavaField, forgeWorld]
             .map(layout => JSON.stringify(layout));
         if (new Set(layouts).size !== layouts.length) return 'разные мотивы суши свелись к одной композиции';
-        const blueWaterWorlds = ['Et Glor BH', 'Twyll', 'Tiltora', 'Andelis', 'Aelonia',
-            'Albrechts Hold', 'Echolysis', 'Haamus Foor', 'Salissa', 'Sarder', 'Antique Sanctuary',
-            'Poenitentiarium', 'Aterarium 10'];
+        const blueWaterWorlds = ['Pergoria', 'Thylin', 'Lilivara', 'Medrias', 'Argovia',
+            'Albrechts Hold', 'Echolysis', 'Nammus Forge', '16A:Salusa', 'Sarclet', 'Matrippe Sancturay',
+            'Poenitentiarum', 'Iterarium 10'];
         for (const name of blueWaterWorlds) {
             if (sampleLand(name).length < 2) return name + ': named coastline fell back to a single landmass';
         }
-        if (JSON.stringify(sampleLand('Zaridge')) !== JSON.stringify(zaridge)) return 'форма суши Зариджа меняется при повторной отрисовке';
+        if (JSON.stringify(sampleLand('Karyala')) !== JSON.stringify(karyala)) return 'форма суши Карьялы меняется при повторной отрисовке';
         return true;
     } finally {
         ctx.BABYLON.DynamicTexture = saved;
