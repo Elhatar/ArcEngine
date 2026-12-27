@@ -1892,15 +1892,15 @@ const EUGame3D = {
         const rows = [
             ['Владелец', owner ? EUPresentation.realm(owner) + (ownerCities > 1 ? ` (${ownerCities} гор.)` : '') : 'нейтральная'],
             ['Область', province.area ? EUPresentation.area(province.area) : '—'],
-            ['Размер', isLarge ? 'большая' : 'малая'],
+            ['Размер', isLarge ? 'Большая' : 'Малая'],
             ['Религия области', EUPresentation.religion(EUPresentation.areaFaith(province.area, this.view, province.religion)).label,
                 typeof EUGlossary !== 'undefined' && EUGlossary.faithTerm ? EUGlossary.faithTerm(EUPresentation.areaFaith(province.area, this.view, province.religion)) : null],
         ];
         // A port speaks only when there is one: no «нет» line, just the seas
         // the city exits to.
-        if (hasPort && seaText) rows.push(['Порт', 'выход в: ' + seaText]);
+        if (hasPort && seaText) rows.push(['Порт', 'Выход в: ' + seaText]);
         // Only a capital says so; other cities carry no capital line at all.
-        if (province.capital) rows.push(['Столица', 'является столицей']);
+        if (province.capital) rows.push(['Столица', 'Является столицей']);
         if (province.gold) rows.push([this._T('info.goldProvince', null, 'Золотая провинция'), this._T('info.goldPresent', null, 'Есть'), 'goldProvince']);
         const nprManpower = Math.max(0, Number(this.view?.nprManpower?.[province.name]) || 0);
         if (nprManpower) rows.push([this._T('info.nprManpowerToken', null, 'Жетон военной мощи малой державы'), '+' + nprManpower, 'nprManpowerToken']);
