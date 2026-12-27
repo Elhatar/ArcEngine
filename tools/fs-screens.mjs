@@ -7328,7 +7328,7 @@ screen('planet-stage-1', 'режим «Все планеты»: сцена вы�
                 if (!planet.mesh || planet.mesh.isPickable || planet.mesh.material !== mats.surface) {
                     return 'планета сцены ' + w.id + ' не та игровая поверхность или кликабельна';
                 }
-                if ((planet.layers || []).length < 5) return 'у планеты ' + w.id + ' меньше игровых слоёв: ' + (planet.layers || []).length;
+                if ((planet.layers || []).length < (planet.ship ? 3 : 5)) return 'у планеты ' + w.id + ' меньше игровых слоёв: ' + (planet.layers || []).length;
                 if (!planet.center || planet.center.x !== p.x || planet.center.z !== p.z) return 'планета ' + w.id + ' стоит не на своём месте сцены';
             }
             // Worlds do not overlap on the stage.
@@ -7907,10 +7907,11 @@ screen('planet-paint-1', 'у планет есть разные устойчив
 });
 
 // ============================================================================
-//  Миры-корабли: столица-улей Тиранид и крафтворлд Эльдар — это арт на
-//  планетном диске, а не 3D-корпус. Проверяем лицо, высоту и данные мира.
+//  Миры-корабли: столица-улей Тиранид и крафтворлд Эльдар — плита той же
+//  толщины, что и планета, но вырезанная по силуэту корабля. Проверяем лицо,
+//  высоту, данные мира и то, что отряды стоят на палубе.
 // ============================================================================
-screen('ship-world-1', 'корабль-улей и крафтворлд — это арт на планетном диске, а не 3D-корпус', () => {
+screen('ship-world-1', 'корабль-улей и крафтворлд — плита по силуэту корабля с тем же досье, отряды стоят на палубе', () => {
     if (!realBabylon) realBabylon = createRequire(import.meta.url)(path.join(ROOT, 'libs/babylon.js'));
     const B = realBabylon;
     const oldBabylon = ctx.BABYLON;
@@ -7964,9 +7965,7 @@ screen('ship-world-1', 'корабль-улей и крафтворлд — эт
         },
     };
     try {
-        // Capital ships are not a separate kind of visual object. They use the
-        // ordinary planet recipe (bioship / craftworld), the same clouds, the
-        // same dossier and the same disc as every rocky world.
+        // The names, the types and the paint: a silhouette of its own, lamps, a dossier.
         const expected = {
             'Hive Fleet Leviathan': 'bioship',
             'Sunken': 'craftworld',
@@ -7977,21 +7976,14 @@ screen('ship-world-1', 'корабль-улей и крафтворлд — эт
             if (FS_VIEW.worldType(name, { assets: [] }, '?') !== type) {
                 return name + ': неверный тип мира ' + FS_VIEW.worldType(name, { assets: [] }, '?');
             }
-            if (FS_VIEW.shipWorldTexture || FS_VIEW.shipWorldArt || FS_VIEW.paintShipWorldPainting) {
-                return 'у миров-кораблей остался отдельный арт вместо планетного рецепта';
-            }
             drawn.fills = 0; drawn.strokes = 0; drawn.arcs = 0;
             const mats = FS_VIEW.planetMaterial(view, name, { name, capacity: 4, materiel: 2, assets: ['forge'] }, '?');
-            if (!mats || !mats.surface || !mats.surface.diffuseTexture) return name + ': нет планетной текстуры';
-            if (!/^fs-planet-disc-/.test(mats.surface.diffuseTexture.name)) {
-                return name + ': на диск попала не планетная текстура — ' + mats.surface.diffuseTexture.name;
-            }
-            if (drawn.fills < 2) return name + ': планетный рецепт не нарисовался';
-            if (mats.clouds.alpha === 0 || mats.clouds2.alpha === 0) return name + ': у мира-корабля отключены облака';
-            if (view.planetMaterials.has('?:' + name + ':ship')) return name + ': остался отдельный материал корабля';
+            if (!mats || !mats.surface || !mats.surface.diffuseTexture) return name + ': нет текстуры корабля';
+            if (!/^fs-ship-world-/.test(mats.surface.diffuseTexture.name)) return name + ': на корабль попала чужая текстура — ' + mats.surface.diffuseTexture.name;
+            if (!mats.surface.emissiveTexture || !mats.dossier || !mats.rim) return name + ': нет огней, досье или борта';
+            if (drawn.fills < 20) return name + ': корабль не нарисовался';
         }
-        // On the board it is the same disc, body, halo and picking data as a
-        // planet — no hull meshes and no separate label plate.
+        // On the board: a slab with walls, the height and the picking data of a planet.
         const app = { location: { terrain: { heightAt: () => 0 }, view: {} } };
         const mapView = {
             scene, materials: view.materials, planetMaterials: new Map(), planets: new Map(),
@@ -8003,10 +7995,30 @@ screen('ship-world-1', 'корабль-улей и крафтворлд — эт
         });
         const placed = mapView.planets.get('sys:TL');
         if (!placed || !placed.ship) return 'корабль не попал на карту';
-        if (!placed.mesh || !placed.mesh.name.startsWith('fs-world-')) return 'на карте построен не планетный диск';
-        if (!placed.mesh.isPickable) return 'диск корабля не нажимается';
-        if (!placed.layers.some(m => m.name.startsWith('fs-world-body'))) return 'у диска нет тела мира';
-        if (placed.layers.some(m => /fs-ship-hull|fs-ship-spine|fs-ship-dome/.test(m.name))) return 'на карте остался 3D-корпус';
+        if (!placed.mesh || !placed.mesh.name.startsWith('fs-world-')) return 'у корабля нет лица мира';
+        if (!placed.mesh.isPickable) return 'корабль не нажимается';
+        if (!placed.layers.some(m => m.name.startsWith('fs-world-body'))) return 'у корабля нет борта';
+        const FS_SHIPS = vm.runInContext('FSShipWorlds', ctx);
+        for (const [name, tile] of [['Hive Fleet Leviathan', '15A'], ['Hive Fleet Leviathan', '15B'], ['Emilien', '9A'], ['Sunken', '9B']]) {
+            const strips = FS_SHIPS.strips(name, tile), half = FS_VIEW.TILE / 4;
+            for (const strip of strips) for (const [x, y] of strip.spine) {
+                if (Math.abs(x) > half || y < -half + 8 || y > half + 8) return tile + ': корабль вылез из своего сектора (' + x.toFixed(1) + ', ' + y.toFixed(1) + ')';
+            }
+            // Every place of the troops lies over the ship, not over the void beside it.
+            for (let count = 1; count <= 6; count++) for (let i = 0; i < count; i++) for (const between of [false, true]) {
+                const spot = FS_SHIPS.deckSpot(name, tile, count, i, between);
+                if (!strips.some(s2 => s2.hull === 0 && s2.spine.some(([x, y, w]) => Math.hypot(x - spot.x, y - spot.y) < w + 4))) {
+                    return tile + ': отряд ' + (i + 1) + ' из ' + count + ' стоит мимо палубы';
+                }
+            }
+        }
+        // The walls look outward: every triangle turns the way its normal says.
+        const body = placed.rim, P = body.getVerticesData('position'), N = body.getVerticesData('normal'), I = body.getIndices();
+        const at = i => new B.Vector3(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
+        for (let t = 0; t < I.length; t += 3) {
+            const n = B.Vector3.Cross(at(I[t + 1]).subtract(at(I[t])), at(I[t + 2]).subtract(at(I[t])));
+            if (n.x * N[I[t] * 3] + n.z * N[I[t] * 3 + 2] > 1e-6) return 'борт корабля вывернут';
+        }
         if (placed.mesh.metadata.ship !== true || placed.mesh.metadata.world !== world.name) return 'у диска нет данных мира';
         if (!placed.layers.filter(m => m !== placed.mesh).every(m => !m.isPickable)) return 'части диска перехватывают нажатие';
         if (Math.abs(placed.mesh.position.y - (6.5 + FS_VIEW.PLANET_H + .12)) > .2) return 'диск стоит не на высоте мира: ' + placed.mesh.position.y;
