@@ -1882,21 +1882,23 @@ const EUGame3D = {
         // The live size wins: action cards develop towns and events shrink them,
         // so the panel must read the table, not the printed atlas.
         const isLarge = row ? row.size === 'large' : !!province.size;
+        const portG = typeof EUGeography !== 'undefined' && EUGeography.port ? EUGeography.port(province.name, this.map.year) : null;
+        const hasPort = !!(portG || province.port);
+        const closedSeas = new Set(this.view?.scenarioLobby?.offLimitsSeas || []);
+        const seaText = (portG && portG.seas || []).map((z, i) => {
+            const label = EUPresentation.sea ? EUPresentation.sea(z) : z;
+            return closedSeas.has(String(z).toUpperCase()) ? label + ' (вне игры)' : label;
+        }).join(', ');
         const rows = [
             ['Владелец', owner ? EUPresentation.realm(owner) + (ownerCities > 1 ? ` (${ownerCities} гор.)` : '') : 'нейтральная'],
             ['Область', province.area ? EUPresentation.area(province.area) : '—'],
             ['Размер', isLarge ? 'большая' : 'малая'],
             ['Религия области', EUPresentation.religion(EUPresentation.areaFaith(province.area, this.view, province.religion)).label,
                 typeof EUGlossary !== 'undefined' && EUGlossary.faithTerm ? EUGlossary.faithTerm(EUPresentation.areaFaith(province.area, this.view, province.religion)) : null],
-            ['Порт', (() => {
-                const G = typeof EUGeography !== 'undefined' && EUGeography.port ? EUGeography.port(province.name, this.map.year) : null;
-                if (!G && !province.port) return 'нет';
-                const seas = (G && G.seas || []).map(z => EUPresentation.sea ? EUPresentation.sea(z) : z);
-                const closed = new Set(this.view?.scenarioLobby?.offLimitsSeas || []);
-                const text = seas.map((label, i) => closed.has(String((G.seas || [])[i]).toUpperCase()) ? label + ' (вне игры)' : label).join(', ');
-                return (G && G.island ? 'островной' : 'есть') + (text ? ' · выход в: ' + text : '');
-            })()],
         ];
+        // A port speaks only when there is one: no «нет» line, just the seas
+        // the city exits to.
+        if (hasPort && seaText) rows.push(['Порт', 'выход в: ' + seaText]);
         // Only a capital says so; other cities carry no capital line at all.
         if (province.capital) rows.push(['Столица', 'является столицей']);
         if (province.gold) rows.push([this._T('info.goldProvince', null, 'Золотая провинция'), this._T('info.goldPresent', null, 'Есть'), 'goldProvince']);
