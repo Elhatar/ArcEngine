@@ -101,7 +101,9 @@ test('realm quick tools show live figures and light up affordable ideas / stabil
     const mat = { ducats: 12.4, stability: 1, monarch: { adm: 3, dip: 0, mil: 0 } };
     hud._refreshRealmTools(view, mat, true);
     assert.equal(nodes.nav.hidden, false);
-    assert.equal(nodes['[data-realm-tool="ideas"]'].textContent, '1/2');
+    // The Ideas button carries no figure — like Миссии/Религия/Двор, only the
+    // ready-dot lights when an idea is affordable.
+    assert.equal(nodes['[data-realm-tool="ideas"]'].textContent, '');
     assert.equal(nodes['[data-realm-tool-dot="ideas"]'].hidden, false, 'one idea is affordable');
     // The quick tools are orders only now: treasury/stability/reserve live in
     // the top rail and the Army button, so set() leaves their old keys alone.

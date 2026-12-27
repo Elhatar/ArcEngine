@@ -184,7 +184,9 @@ const EUPresentation = {
         list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
         // Board-game iconography matching the top-bar 24×24 stroke style.
         star: '<polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.7 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/>',
-        influenceToken: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6.5"/><path d="M9 9h6v4c0 2-1.3 3.2-3 4-1.7-.8-3-2-3-4z"/>',
+        // The influence token lies tilted: elliptical face, metal rim beneath,
+        // the printed emblem squashed onto the face (user sketch).
+        influenceToken: '<path d="M3.7 9.9v3a8.3 4.5 0 0 0 16.6 0v-3"/><ellipse cx="12" cy="9.9" rx="8.3" ry="4.5"/><ellipse cx="12" cy="9.9" rx="5.8" ry="3.1"/><path d="M9.4 7.9h5.2v2.3c0 1.4-1.1 2.3-2.6 3-1.5-.7-2.6-1.6-2.6-3z"/>',
         cube: '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m12 12 8-4.5M12 12v9M12 12 4 7.5"/>',
         flame: '<path d="M12 2c2 3 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.2-4.6 2.6-6.2C9.4 7.8 10.6 9 12 9c-.4-2.5-.6-4.7 0-7Z"/>',
         ring: '<circle cx="12" cy="14" r="6"/><path d="m9 6 3-3 3 3-3 2-3-2Z"/>',

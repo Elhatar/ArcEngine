@@ -183,11 +183,26 @@ const EUIcons = {
             { t: 'c', x: 15.4, y: 12, r: 5.6, fill: 'none', line: 'blood' },
             { t: 'l', x1: 4, y1: 19.4, x2: 20, y2: 4.6, w: 1.6, line: 'ink' },
         ] }),
-        influence: () => ({ color: 'plum', parts: [
-            { t: 'c', x: 12, y: 12, r: 9, fill: 'plum' },
-            { t: 'c', x: 12, y: 12, r: 6.5, fill: 'none', line: 'paper' },
-            { t: 'p', pts: [[9, 8], [15, 8], [15, 13], [12, 16], [9, 13]], fill: 'paper' },
-        ] }),
+        // The token lies tilted: its face is an ellipse and the metal rim shows
+        // beneath — the face-on circle read as a plain coin (user sketch).
+        influence: () => {
+            const cx = 12, cy = 9.9, rx = 8.3, ry = 4.5, rim = 3.0;
+            const arc = (n, to = Math.PI, dy = 0, k = 1) => Array.from({ length: n + 1 }, (_, i) => {
+                const a = to * i / n;
+                return [+(cx + rx * k * Math.cos(a)).toFixed(2), +(cy + ry * k * Math.sin(a) + dy).toFixed(2)];
+            });
+            const lower = arc(14);
+            const band = [...lower, ...lower.slice().reverse().map(([x, y]) => [x, +(y + rim).toFixed(2)])];
+            const face = arc(24, Math.PI * 2);
+            const ring = arc(24, Math.PI * 2, 0, 0.7);
+            const emblem = [[9.4, 7.9], [14.6, 7.9], [14.6, 10.2], [12, 11.7], [9.4, 10.2]];
+            return { color: 'plum', parts: [
+                { t: 'p', pts: band, fill: 'ink' },
+                { t: 'p', pts: face, fill: 'plum' },
+                { t: 'p', pts: ring, fill: 'none', line: 'paper' },
+                { t: 'p', pts: emblem, fill: 'paper' },
+            ] };
+        },
         claim: () => ({ color: 'blood', parts: [
             { t: 'p', pts: [[7, 3], [19, 3], [19, 14], [13, 10.4], [7, 14]], fill: 'blood' },
             { t: 'l', x1: 7, y1: 3, x2: 7, y2: 21, w: 2, line: 'ink' },

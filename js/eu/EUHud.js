@@ -2562,7 +2562,7 @@ const EUHud = {
             const b = nav.querySelector(`[data-realm-tool="${id}"]`); if (b) b.textContent = text;
             const d = nav.querySelector(`[data-realm-tool-dot="${id}"]`); if (d) d.hidden = !dot;
         };
-        set('ideas', `${affordable}/${open.length}`, active && affordable > 0);
+        set('ideas', '', active && affordable > 0);
         set('missions', '', false);
         set('religion', '', false);
         set('diplomacy', '', false);

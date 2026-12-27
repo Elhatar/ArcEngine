@@ -266,7 +266,7 @@ const EUGlossary = {
         },
         influence: {
             icon: 'cube', tone: 'dip', cat: ['Дипломатия', 'Diplomacy'],
-            title: ['Влияние (жетоны)', 'Influence'],
+            title: ['Влияние', 'Influence'],
             cost: '1 ДИП (далее 1 ДИП или 3 дук.)',
             summary: ['Политическое присутствие вашей державы в областях на карте. Ключ к союзам и вассалам.', 'Your political sway in map areas. Essential for alliances, vassals, and claims.'],
             rules: [
