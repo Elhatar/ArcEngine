@@ -1301,10 +1301,11 @@ const EUGlossary = {
         botPower: {
             icon: 'bot', tone: 'muted', cat: ['Боты', 'Bots'],
             title: ['Сила бота', 'Bot Power'],
-            summary: ['Единый запас очков власти бота на раунд: из него бот оплачивает все свои действия.', "The bot's single power pool for the round: every bot action is paid from it."],
+            summary: ['Число у имени бота в списке держав — сколько действий бот ещё может оплатить в этом раунде. Каждое действие бота списывает очки; на действие без очков бот не способен.', "The number beside the bot's name in the roster — how many actions the bot can still pay for this round. Every bot action spends points; without points the action does not happen."],
             rules: [
-                ['Пополняется в фазе дохода: дукаты бота превращаются в очки по курсу сценария, долги по займам вычитаются; бонусы за ранний пас и правила сценария добавляют очки сверх этого.', 'Refilled in Income: bot ducats convert into points at the scenario rate, loan debts are subtracted; early-pass and scenario bonuses add extra points.'],
-                ['Сила 1–2 — бот ограничен и почти бездействует; 5–6 — обычный темп; 9 и больше — бот успевает почти всё за раунд.', 'Power 1–2 means a barely active bot; 5–6 a normal pace; 9+ means the bot can do almost everything in a round.'],
+                ['В фазе дохода запас растёт: каждые 5 дукатов дохода дают 1 очко (не больше 5 очков за раунд), каждый жетон процентов по займам списывает 1 очко. Неизрасходованные очки переходят в следующий раунд.', 'In Income the pool grows: every 5 ducats of income give 1 point (at most 5 per round), and each interest token costs 1 point. Unspent points carry over to the next round.'],
+                ['Надбавки: бот, прошедший первым, получает +2 очка, вторым — +1; держава с 20+ малыми или 8+ большими городами получает ещё +1; сценарий может задать стартовую силу сам.', 'Bonuses: the first bot to Pass gains +2, the second +1; a realm with 20+ small or 8+ large towns gains another +1; a scenario may set the starting power itself.'],
+                ['Сила 1–2 — бот почти бездействует; 5–6 — обычный темп; 9 и больше — бот успевает почти всё за раунд.', 'Power 1–2 means a barely active bot; 5–6 a normal pace; 9+ means the bot can do almost everything in a round.'],
             ],
             related: ['act.bot', 'act.autobot', 'monarchPower'],
         },
