@@ -795,8 +795,11 @@ function setVariantIds(state, wanted) {
             state.opts.variants = before;
             return { ok: false, reason: 'сначала освободите место: ' + orphan.map(s2 => realmTitle(s2.realm)).join(', ') };
         }
-        if (sc.realms.length > state.opts.maxSeats) state.opts.maxSeats = Math.min(EUState.MAX_SEATS, sc.realms.length);
-        if (sc.realms.length > state.opts.maxSeats) { state.opts.variants = before; return { ok: false, reason: 'за столом не больше ' + EUState.MAX_SEATS + ' мест' }; }
+        // QA scenarios (EUQaScenarios.js) seat every Realm of one Age: 35 is the
+        // QA-only cap. The game itself keeps EUState.MAX_SEATS for every other book.
+        const seatCap = sc.qa === true ? 35 : EUState.MAX_SEATS;
+        if (sc.realms.length > state.opts.maxSeats) state.opts.maxSeats = Math.min(seatCap, sc.realms.length);
+        if (sc.realms.length > state.opts.maxSeats) { state.opts.variants = before; return { ok: false, reason: 'за столом не больше ' + seatCap + ' мест' }; }
         // A variant played on the other side of the boards (S3-06 "1618-Start") or
         // on another board changes the table's atlas before anyone is dealt a mat.
         state.opts.startYear = EUGeography.sideOfYear(sc.startYear || sc.edition || 1444);

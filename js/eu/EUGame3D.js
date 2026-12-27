@@ -752,7 +752,7 @@ const EUGame3D = {
         // Each step waits for its authoritative result; duplicate broadcasts,
         // double clicks and other players' views cannot seat a bot twice.
         if (wait) {
-            if (wait.t === 'setScenario' && (v.opts?.scenario !== pending.scenario || sc?.id !== pending.scenario)) return;
+            if (wait.t === 'setScenario' && (v.opts?.scenario !== pending.scenario || sc?.id !== pending.scenario || (((EU_DATA.scenarios.scenarios.find(x => x.id === pending.scenario) || {}).realms || []).length > (v.opts?.maxSeats || 0)))) return;
             if (wait.t === 'setVariants' && JSON.stringify(v.opts?.variants || []) !== JSON.stringify(wait.ids)) return;
             if (wait.t === 'setDnprs' && JSON.stringify(((sc && sc.dnprs && sc.dnprs.chosen) || []).map(r => r.realm).sort()) !== JSON.stringify([...(wait.dnprs || [])].sort())) return;
             if (wait.t === 'setOptionalRules' && JSON.stringify(v.opts?.optionalRules || []) !== JSON.stringify(wait.codes || [])) return;
@@ -767,7 +767,11 @@ const EUGame3D = {
             this._watchStart();
             if (this.client.send(cmd) === false) this._cancelStart('Соединение потеряно. Попробуйте снова после подключения.');
         };
-        if (v.opts?.scenario !== pending.scenario) return send({ t: 'setScenario', id: pending.scenario });
+        // The room is created with the scenario's id already set, so the id alone
+        // cannot tell that the seat cap was never raised: a scenario with more
+        // Realms than seats (QA scenarios) must still be applied by setScenario.
+        const realmCount = ((EU_DATA.scenarios.scenarios.find(x => x.id === pending.scenario) || {}).realms || []).length;
+        if (v.opts?.scenario !== pending.scenario || realmCount > (v.opts?.maxSeats || 0)) return send({ t: 'setScenario', id: pending.scenario });
         // The printed variants the host ticked: the table is re-dealt by the server.
         if (pending.variants && JSON.stringify(v.opts?.variants || []) !== JSON.stringify(pending.variants)) return send({ t: 'setVariants', ids: pending.variants });
         if (pending.dnprs && JSON.stringify(((sc && sc.dnprs && sc.dnprs.chosen) || []).map(r => r.realm).sort()) !== JSON.stringify([...(pending.dnprs.dnprs || [])].sort())) return send({ t: 'setDnprs', on: pending.dnprs.on, dnprs: pending.dnprs.dnprs, colours: pending.dnprs.colours });
