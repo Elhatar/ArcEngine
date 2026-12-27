@@ -283,10 +283,27 @@ EUBot._eventStep = function _eventStep(state, mat, seat) {
 EUBot.cardAction = function cardAction(state, seat, card) {
     const mat = state.mats[seat];
     const atWar = (state.wars || []).some(w => (w.attacker === (mat && mat.id)) || (w.defender === (mat && mat.id)));
-    if (atWar && card && card.war) return { action: card.war, page: PAGE.TURN, why: 'военная карта в войне' };
-    if (card && card.first) return { action: card.first, page: PAGE.TURN, why: 'первое действие карты' };
-    if (card && card.second) return { action: card.second, page: PAGE.TURN, why: 'второе действие карты' };
+    if (atWar && card && card.war) return { action: card.war, page: PAGE.TURN, stage: 'war', why: 'военная карта в войне' };
+    if (card && card.first) return { action: card.first, page: PAGE.TURN, stage: 'first', why: 'первое действие карты' };
+    if (card && card.second) return { action: card.second, page: PAGE.TURN, stage: 'second', why: 'второе действие карты' };
     return { action: 'Score', page: PAGE.TURN, why: 'карта без действия: престиж за силу' };
+};
+
+/** The chart each printed Action opens, by its `actionKey`. */
+EUBot.CHART_KEY = { Military: 'military', Diplomacy: 'diplomacy', 'Papal Curia': 'papal', Naval: 'naval',
+    Unrest: 'unrest', Convert: 'convert', Focus: 'focus', Idea: 'idea', Spy: 'spy', Explore: 'explore', Colonize: 'colonize' };
+
+/**
+ * Nodes 10-12 of p. 7: the Action a card goes on with after the one at `stage`
+ * had no effect — War Action, then first, then second — or null after the last.
+ * @returns {{action:string, stage:string}|null}
+ */
+EUBot.nextCardAction = function nextCardAction(card, stage) {
+    const order = ['war', 'first', 'second'];
+    for (const next of order.slice(order.indexOf(stage) + 1)) {
+        if (card && card[next] && EUBot.CHART_KEY[EUBot.actionKey(card[next])]) return { action: card[next], stage: next };
+    }
+    return null;
 };
 
 /** "Focus (Eco.)" and its sisters are one printed Action, `Focus`. */
@@ -1329,7 +1346,7 @@ EUBot.adminMove = function adminMove(state, seat, chart, plan) {
                 // hands the Turn to the Military chart, which the card opens.
                 mat.botChart = 'military';
                 mat.botRoll = null;
-                return { t: 'botEndChart' };
+                return this.militaryMove(state, seat)?.cmd || { t: 'botEndChart' };
             default:
                 return null;
         }

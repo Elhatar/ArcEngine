@@ -14005,7 +14005,10 @@ EURules.add('botCard', {
             // of it is a command of the table (`botClaim`, `botRecruit`, …).
             const which = carried[EUBot.actionKey(next.action)];
             mat.botChart = which;
-            mat.botChartCard = { id: card.id, action: next.action, paid };
+            // `turn` ties the record to this Turn, so a chart opened later without a
+            // card never inherits it; `stage` is the node of p. 7 now being played.
+            mat.botChartCard = { id: card.id, action: next.action, paid, turn: mat.lastTurn ?? null,
+                stage: next.stage, acted: false };
             // A new Action rolls its own die: the previous Turn's roll is gone.
             mat.botRoll = null;
             return { ok: true, log: { kind: 'bot', data: { card: card.id, paid,
@@ -14485,6 +14488,12 @@ EURules.add('botFocus', {
         if (mat.botChartCard && mat.botChartCard.id) {
             mat.botFocusAside = [...new Set([...(mat.botFocusAside || []), mat.botChartCard.id])];
         }
+        // Nodes 2-3 belong to the same Action: enough Cubes score at once.
+        if (book[focus].cubes >= EUBotAdmin.focusNeed(state, mat)) {
+            const milestone = EUBotAdmin.milestoneFor(state, focus);
+            return scoreBotFocus(state, ctx, mat, focus,
+                milestone && !milestone.scored.includes(ctx.seat) ? milestone.id : null, { amount });
+        }
         mat.botChart = null;
         mat.hasTakenTurn = true;
         if (state.turn.final && mat.eventsTaken >= eventsNeeded(state)) mat.hasPassed = true;
@@ -14513,28 +14522,33 @@ EURules.add('botScoreFocus', {
         const focus = String(cmd.focus || '');
         const book = EUBotAdmin.focus(state, mat);
         if (!book[focus]) return { ok: false, reason: 'на планшете бота нет поля Focus «' + focus + '»' };
-        const cubes = book[focus].cubes;
-        const out = { action: 'ScoreFocus', focus, cubes, milestone: null };
-        if (cmd.milestone) {
-            const res = EURules.apply(state, { t: 'botMilestone', id: cmd.milestone }, ctx);
-            if (!res.ok) return res;
-            out.milestone = cmd.milestone;
-            out.scored = res.result && res.result.log ? res.result.log.data : null;
-            mat.botPower = (mat.botPower || 0) + EURulesData.BOT.FOCUS_MILESTONE_POWER;
-            out.power = EURulesData.BOT.FOCUS_MILESTONE_POWER;
-        } else {
-            addPrestige(mat, EURulesData.BOT.FOCUS_MILESTONE_PRESTIGE);
-            out.prestige = EURulesData.BOT.FOCUS_MILESTONE_PRESTIGE;
-        }
-        book[focus].cubes = 0;
-        mat.botChart = null;
-        mat.hasTakenTurn = true;
-        if (state.turn.final && mat.eventsTaken >= eventsNeeded(state)) mat.hasPassed = true;
-        const moved = advanceTurn(state, ctx.seat);
-        out.next = moved.data.seat === undefined ? null : moved.data.seat;
-        return { ok: true, log: { kind: 'bot', data: out } };
+        return scoreBotFocus(state, ctx, mat, focus, cmd.milestone || null);
     },
 });
+
+/** Focus node 3: the Milestone (or 3 Prestige), the Cubes discarded, END TURN. */
+function scoreBotFocus(state, ctx, mat, focus, milestone, extra = {}) {
+    const book = EUBotAdmin.focus(state, mat);
+    const out = { action: 'ScoreFocus', focus, ...extra, cubes: book[focus].cubes, milestone: null };
+    if (milestone) {
+        const res = EURules.apply(state, { t: 'botMilestone', id: milestone }, ctx);
+        if (!res.ok) return res;
+        out.milestone = milestone;
+        out.scored = res.result && res.result.log ? res.result.log.data : null;
+        mat.botPower = (mat.botPower || 0) + EURulesData.BOT.FOCUS_MILESTONE_POWER;
+        out.power = EURulesData.BOT.FOCUS_MILESTONE_POWER;
+    } else {
+        addPrestige(mat, EURulesData.BOT.FOCUS_MILESTONE_PRESTIGE);
+        out.prestige = EURulesData.BOT.FOCUS_MILESTONE_PRESTIGE;
+    }
+    book[focus].cubes = 0;
+    mat.botChart = null;
+    mat.hasTakenTurn = true;
+    if (state.turn.final && mat.eventsTaken >= eventsNeeded(state)) mat.hasPassed = true;
+    const moved = advanceTurn(state, ctx.seat);
+    out.next = moved.data.seat === undefined ? null : moved.data.seat;
+    return { ok: true, log: { kind: 'bot', data: out } };
+}
 
 /**
  * The Idea chart's last answer (p. 14 node 4): "Pick Idea matching Focus type. …
@@ -14575,36 +14589,24 @@ EURules.add('botSpy', {
         const mat = gate.mat;
         const target = matOf(state, String(cmd.target || ''));
         if (!target) return { ok: false, reason: 'такой державы за столом нет: ' + cmd.target };
-        const atWar = (state.wars || []).some(w => !w.ended
-            && ((w.attacker === mat.id && w.defender === target.id)
-                || (w.defender === mat.id && w.attacker === target.id)));
+        if (target === mat) return { ok: false, reason: 'тайное действие — против соперника' };
+        // Both answers are Covert Actions: the table's own window lets a human
+        // answer with Counterespionage and ends the Turn when it closes.
+        const covert = { kind: 'spy', bot: true, target: target.id };
+        const extra = { bot: mat.id };
         if (cmd.roll) {
-            if (!atWar) return { ok: false, reason: 'кубики повстанцев — в войне' };
-            const rolled = EURules.apply(state, { t: 'rollRebels' }, { seat: ctx.seat });
-            if (!rolled.ok) return rolled;
+            if (!EUBotAdmin.unrestCount(state, target.id)) return { ok: false, reason: 'у соперника нет беспокойства' };
             mat.botChart = null;
-            return { ok: true, log: { kind: 'bot', data: { action: 'SpyRoll', target: target.id,
-                rolled: rolled.result && rolled.result.log ? rolled.result.log.data : null } } };
+            return beginCovertWindow(state, ctx.seat, { ...covert, reward: 'support' }, { advanceTurn: true, extra });
         }
-        // "Covert Action: Add 2 [Unrest] to Opponent's [Towns]" — the Areas of the
-        // Opponent's Towns, read in the printed order (Capital, then Large).
-        const want = Array.isArray(cmd.area) ? cmd.area : (cmd.area ? [cmd.area] : []);
-        const rows = EUBotAdmin.spyTargets(state, mat, target.id);
-        const areas = want.length ? want.map(a => String(a).toUpperCase()) : rows.slice(0, EURulesData.BOT.SPY_UNREST_ADD)
-            .map(t => String(t.area || t.name).toUpperCase());
-        const added = [];
-        for (const area of areas) {
-            if (added.length >= EURulesData.BOT.SPY_UNREST_ADD) break;
-            const got = addUnrestSomewhereIn(state, target, area, 1);
-            added.push(...got.added);
-        }
-        if (!added.length) return { ok: false, reason: 'в городах соперника некуда положить беспокойство' };
+        // "Add 2 [Unrest] to Opponent's [Towns]" — Capital first, then Large.
+        const want = new Set((Array.isArray(cmd.area) ? cmd.area : []).map(a => String(a).toUpperCase()));
+        const picks = EUBotAdmin.spyTargets(state, mat, target.id)
+            .filter(t => !want.size || want.has(String(t.area || '').toUpperCase()))
+            .slice(0, EURulesData.BOT.SPY_UNREST_ADD).map(t => 'town:' + target.towns.indexOf(t));
+        if (!picks.length) return { ok: false, reason: 'в городах соперника некуда положить беспокойство' };
         mat.botChart = null;
-        mat.hasTakenTurn = true;
-        if (state.turn.final && mat.eventsTaken >= eventsNeeded(state)) mat.hasPassed = true;
-        const moved = advanceTurn(state, ctx.seat);
-        return { ok: true, log: { kind: 'bot', data: { action: 'Spy', target: target.id, added,
-            next: moved.data.seat === undefined ? null : moved.data.seat } } };
+        return beginCovertWindow(state, ctx.seat, { ...covert, reward: 'discontent:' + picks.length, picks }, { advanceTurn: true, extra });
     },
 });
 
@@ -14874,6 +14876,12 @@ EURules.add('botDeclareWar', {
     },
 });
 
+/** The Bot Card of this very Turn whose Action has changed nothing yet, or null. */
+function idleBotCard(state, mat) {
+    const card = mat.botChartCard;
+    return card && card.stage && !card.acted && !state.contentEvent && card.turn === (mat.lastTurn ?? null) ? card : null;
+}
+
 /**
  * Close the chart a card opened (p. 10, "END TURN"): the Question the chart ended
  * on is printed in the journal, the mat is cleaned, and the Turn goes on.
@@ -14897,11 +14905,27 @@ EURules.add('botEndChart', {
         const walked = step && step.cmd ? step : { why: step ? step.why : '' };
         mat.botChart = null;
         mat.botRoll = null;
+        const idle = idleBotCard(state, mat);
+        const then = idle ? EUBot.nextCardAction(EUBot.deck().find(c => c.id === idle.id), idle.stage) : null;
+        if (then) {
+            // p. 7 nodes 10-12: the Action had no effect, so the same card (its Power
+            // is already spent) goes on with its next printed Action, in this Turn.
+            const chart2 = EUBot.CHART_KEY[EUBot.actionKey(then.action)];
+            mat.botChart = chart2;
+            mat.botChartCard = { ...idle, action: then.action, stage: then.stage };
+            if (state.turn.charts) delete state.turn.charts[mat.id + ':' + chart2];
+            return { ok: true, log: { kind: 'bot', data: { action: 'EndChart', chart, why: walked.why || '',
+                card: idle.id, then: then.action, next: ctx.seat } } };
+        }
+        // Node 12, No: "Score [Prestige] = [Bot Power] spent on drawn Bot Card".
+        const prestige = idle ? idle.paid || 0 : 0;
+        if (prestige) addPrestige(mat, prestige);
+        mat.botChartCard = null;
         mat.hasTakenTurn = true;
         if (state.turn.final && mat.eventsTaken >= eventsNeeded(state)) mat.hasPassed = true;
         const moved = advanceTurn(state, ctx.seat);
-        return { ok: true, log: { kind: 'bot', data: { action: 'EndChart', chart,
-            why: walked.why || '', answered: step && step.step ? step.step : (step && step.answer ? step.answer : null),
+        return { ok: true, log: { kind: 'bot', data: { action: prestige ? 'Score' : 'EndChart', chart,
+            ...(prestige ? { prestige, card: idle.id } : {}), why: walked.why || '', answered: step && step.step ? step.step : (step && step.answer ? step.answer : null),
             next: moved.data.seat === undefined ? null : moved.data.seat } } };
     },
 });
@@ -15361,6 +15385,11 @@ EURules.add('botSeat', {
 function applyBotStep(state, seat, step, now) {
     const papal = state.mats[seat]?.botChart === 'papal';
     const res = EURules.apply(state, step.cmd, { seat, now });
+    // p. 7 "Did Action take effect?": a chart that changed the table did, so its
+    // END TURN is final; one that closes without a step hands the Turn back.
+    if (res.ok && state.mats[seat]?.botChartCard && !['botCard', 'botEndChart'].includes(step.cmd.t)) {
+        state.mats[seat].botChartCard.acted = true;
+    }
     if (res.ok && papal && state.mats[seat]?.botChart === 'papal'
         && (step.cmd.t === 'cardinal' || step.cmd.action === 'excommunicate')) {
         // p. 12: both steps print "→ END TURN". Left open, the chart placed a
@@ -24688,6 +24717,7 @@ function covertResponders(state, actorSeat) {
 function covertTitle(covert) {
     const labels = { claims: 'Фабрикация щитов', spy: 'Скрытое действие · Spy Network', study: 'Study Technology',
         newAlliance: 'New Alliance', drain: 'Counterespionage · Spy Network' };
+    if (covert?.bot) return 'Скрытое действие · Шпионаж';
     return 'Скрытое действие · ' + (labels[covert?.kind] || covert?.kind || '?');
 }
 

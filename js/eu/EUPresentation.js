@@ -1037,6 +1037,7 @@ const EUPresentation = {
             rebel: 'Мятежники', rebels: 'Мятежники', npr: 'Малая держава',
             catholic: 'Католичество', protestant: 'Протестантизм', orthodox: 'Православие',
             muslim: 'Ислам', 'counter-reformed': 'Контрреформация',
+            economic: 'Экономика', expansion: 'Экспансия', politics: 'Политика', warfare: 'Война',
             draw: 'Добор', action: 'Действия', peace: 'Мир', income: 'Доход', cleanup: 'Конец раунда',
             adm: 'Управление', dip: 'Дипломатия', mil: 'Военное дело',
         };

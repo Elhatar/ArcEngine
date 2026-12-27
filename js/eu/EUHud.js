@@ -847,7 +847,7 @@ const EUHud = {
             Naval: ru ? 'Морское действие' : 'Naval',
             Trade: ru ? 'Торговля' : 'Trade',
             Idea: ru ? 'Идея' : 'Idea',
-            Focus: ru ? 'Смена фокуса' : 'Focus',
+            Focus: ru ? 'Накопление силы в фокусе' : 'Focus',
             Pass: ru ? 'Пас' : 'Pass',
             Explore: ru ? 'Исследование' : 'Explore',
             Colonize: ru ? 'Колонизация' : 'Colonize',
@@ -879,7 +879,7 @@ const EUHud = {
             displayAction:'Действие выложенной карты', tradePay:'Итоги торговли', tradeDraw:'Занимается торговлей',
             tradeDecline:'Отказ от торговли', tradePending:'Торговля ожидает решения', tradeGold:'Золото и инфляция',
             mission:'Миссия выполнена', milestone:'Достигнут рубеж', fabricateClaims:'Созданы претензии',
-            powerStruggle:'Борьба за власть', rebels:'Восстание', unrest:'Беспокойство', election:'Выборы',
+            covert:'Тайное действие', powerStruggle:'Борьба за власть', rebels:'Восстание', unrest:'Беспокойство', election:'Выборы',
             papal:'Действие курии', cardinal:'Кардинал', stability:'Изменена стабильность', stabilityOverflow:'Избыток стабильности',
             imperialSolidarity:'Имперская солидарность', nprEmperor:'Император Священной Римской империи',
             scenarioResolution:'Событие сценария', ruleProcedure:'Процедура правил', peaceAftermath:'Последствия мира',
@@ -1006,13 +1006,13 @@ const EUHud = {
             headline = act ? `${ru ? 'Бот:' : 'Bot:'} ${act}` : headline;
             const labels = { War:'Объявил войну', Siege:'Осада и захват', March:'Марш армии', Recruit:'Набор войск',
                 Research:'Изучил идею', Alliance:'Заключил союз', Marriage:'Заключил брак', Claim:'Получил претензию',
-                Influence:'Разместил влияние', Convert:'Обратил область', Focus:'Сменил фокус', Core:'Сделал область щитовой',
+                Influence:'Разместил влияние', Convert:'Обратил область', Focus:'Отложил силу в фокус', Core:'Сделал область щитовой',
                 Covert:'Тайное действие', Spy:'Шпионаж', ExploreClaim:'Исследовал территорию', ExploreSail:'Поход флота',
                 ExploreRoll:'Бросок исследования', NavalTrade:'Морская торговля', Pass:'Пас', Defend:'Оборона',
                 ClearUnrest:'Подавил беспокойство', CLEANSE_HERESY:'Борьба с ересью', 'CLEANSE HERESY':'Борьба с ересью',
                 Colonize:'Колонизировал территорию', Score:'Обменял силу на престиж', Card:'Сыграл карту бота',
                 EndChart:'Завершил таблицу бота', 'Papal Curia':'Действие курии', Unrest:'Беспокойство',
-                Annex:'Аннексировал державу', SpendInfluence:'Разместил влияние', ScoreFocus:'Очки фокуса',
+                Annex:'Аннексировал державу', SpendInfluence:'Разместил влияние', ScoreFocus:'Получил награду за фокус',
                 Turn:'Ход бота', Explore:'Исследование', ExploreQuest:'Исследование', ExploreGain:'Нашёл территорию',
                 ExploreClose:'Завершил исследование', ExploreHazard:'Опасность исследования', SpyRoll:'Бросок шпионажа',
                 RAID:'Рейд на торговый узел', Naval:'Морское действие', Battle:'Бой', Diplomacy:'Дипломатия',
@@ -1051,6 +1051,9 @@ const EUHud = {
             detailHtml = bits.filter(Boolean).join(' · ');
             if (d.action === 'Core' && d.area) { headline = 'Сделал область'; detailHtml = (location(d.area) || P.esc(P.area(d.area))) + ' щитовой'; }
             detail = '';
+        } else if (kind === 'covert' && d.covert?.bot) {
+            detailHtml = linkRealm(d.covert.target);
+            detail = P.realm(d.covert.target);
         } else if (kind === 'influence') {
             const entries = d.lines && typeof d.lines === 'object' ? Object.entries(d.lines) : (d.area ? [[d.area, d.count || 1]] : []);
             detailHtml = entries.map(([a, n]) => `+${n} ${linkArea(a)}`).join(', ');

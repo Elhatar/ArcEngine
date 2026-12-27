@@ -283,6 +283,8 @@ const EUGame3D = {
         // An invitation joins this exact room, using the name from the lobby.
         try {
             const code = new URL(location.href).searchParams.get('room');
+            // After F5 this tab is already on its way back to its own seat there.
+            if (typeof EUNet !== 'undefined' && EUNet.resuming) return;
             if (/^[A-Z0-9]{4}$/i.test(code || '')) {
                 if (hud._els?.lobbyCode) hud._els.lobbyCode.value = code.toUpperCase();
                 this.lobbyAction('join', { code: code.toUpperCase(), name: hud.lobbyName?.() || 'Игрок' });
@@ -998,7 +1000,7 @@ const EUGame3D = {
 
     _emitBotFeed(view) {
         const log = view && view.log || [];
-        const interesting = new Set(['bot', 'draw', 'keep', 'event', 'eventPending', 'influence', 'move', 'recruit', 'naval', 'declareWar', 'warOnNpr', 'diplomacy', 'alliance', 'marriage', 'peace', 'playCard', 'trade', 'pass', 'research', 'swapIdea', 'claim', 'core', 'convert', 'religion', 'focus', 'siege', 'fight', 'subjugate', 'displayAction', 'surrender', 'colonize', 'colony', 'explore', 'exploreRoll', 'appoint', 'relocate', 'fire', 'retire', 'characterDeath', 'rulerChange', 'leaderChange', 'battleEnd', 'retreat', 'disband', 'mission', 'milestone', 'loan', 'repay', 'stability', 'rebels', 'unrest', 'election', 'papal', 'cardinal', 'tradePay', 'tradeDecline', 'tradePending', 'fabricateClaims', 'powerStruggle', 'eventAction', 'eventBattle', 'botPeace', 'alliedReturn', 'war', 'botNaval', 'nprBattle', 'occupied', 'tradeGold', 'tradeDraw', 'scenarioResolution', 'imperialSolidarity', 'nprEmperor', 'ruleProcedure', 'peaceAftermath', 'stabilityOverflow', 'battle', 'movementResolution', 'phase', 'round', 'income', 'prestige', 'refresh', 'refreshManpower', 'peaceStep', 'peacePass', 'over', 'peaceDeclined', 'peaceWithdrawn', 'diplomacyDeclined', 'diplomacyWithdrawn']);
+        const interesting = new Set(['bot', 'covert', 'draw', 'keep', 'event', 'eventPending', 'influence', 'move', 'recruit', 'naval', 'declareWar', 'warOnNpr', 'diplomacy', 'alliance', 'marriage', 'peace', 'playCard', 'trade', 'pass', 'research', 'swapIdea', 'claim', 'core', 'convert', 'religion', 'focus', 'siege', 'fight', 'subjugate', 'displayAction', 'surrender', 'colonize', 'colony', 'explore', 'exploreRoll', 'appoint', 'relocate', 'fire', 'retire', 'characterDeath', 'rulerChange', 'leaderChange', 'battleEnd', 'retreat', 'disband', 'mission', 'milestone', 'loan', 'repay', 'stability', 'rebels', 'unrest', 'election', 'papal', 'cardinal', 'tradePay', 'tradeDecline', 'tradePending', 'fabricateClaims', 'powerStruggle', 'eventAction', 'eventBattle', 'botPeace', 'alliedReturn', 'war', 'botNaval', 'nprBattle', 'occupied', 'tradeGold', 'tradeDraw', 'scenarioResolution', 'imperialSolidarity', 'nprEmperor', 'ruleProcedure', 'peaceAftermath', 'stabilityOverflow', 'battle', 'movementResolution', 'phase', 'round', 'income', 'prestige', 'refresh', 'refreshManpower', 'peaceStep', 'peacePass', 'over', 'peaceDeclined', 'peaceWithdrawn', 'diplomacyDeclined', 'diplomacyWithdrawn']);
         // Entries created by a single command share a sequence number. Count
         // each occurrence, not just seq, so an Event and the Bot card that
         // triggered it both survive duplicate broadcasts and reconnects.

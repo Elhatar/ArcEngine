@@ -18,7 +18,7 @@
 // Nothing is guessed: a node whose question the table cannot answer says so and
 // ends the page, which is what the printed "Perform second Action instead" and
 // "END TURN" are, seen from this side.
-/* global EU_DATA, EURulesData, EURules, EURebels, EUGeography, EUState, EUColonies, EUBotNaval, EUTrade, EUNpr */
+/* global EUBot, EUBudget, EU_DATA, EURulesData, EURules, EURebels, EUGeography, EUState, EUColonies, EUBotNaval, EUTrade, EUNpr */
 
 const EUBotAdmin = {
     N: {
@@ -212,12 +212,40 @@ const EUBotAdmin = {
         return EURebels.unrestAreas(mat).reduce((n, a) => n + (a.unrest || 0), 0);
     },
 
+    /**
+     * p. 3 "Opponent selection": Opponents at War come first; otherwise, or with
+     * several of them, a die: 1-3 — highest Prestige, 4-6 — highest Tax Income.
+     * Ties prefer human players, then random. The die is kept for the Turn.
+     * @returns {string|null}
+     */
+    spyOpponent(state, mat, turn) {
+        const all = Object.values(state.mats || {}).filter(m => m && m !== mat);
+        const foes = new Set(EUBotAdmin.enemies(state, mat));
+        const atWar = all.filter(m => foes.has(m.id));
+        const valid = (atWar.length ? atWar : all).filter(m => EUBotAdmin.spyTargets(state, mat, m.id).length
+            || (atWar.length && EUBotAdmin.unrestCount(state, m.id) >= EURulesData.BOT.SPY_UNREST_LIMIT));
+        if (valid.length < 2) return valid[0]?.id || null;
+        turn.die = turn.die || 1 + EUState.pick(state, 6);
+        const score = m => (turn.die <= 3 ? m.prestige || 0 : EUBudget.taxIncome(m).ducats || 0);
+        const best = Math.max(...valid.map(score));
+        const top = valid.filter(m => score(m) === best), humans = top.filter(m => !m.bot);
+        const tied = humans.length ? humans : top;
+        if (tied.length > 1 && !Number.isInteger(turn.tie)) turn.tie = EUState.pick(state, tied.length);
+        return tied[turn.tie || 0].id;
+    },
+
+    /** Focus node 2: the "2/3 [Cubes]" of the Bot's own difficulty row. */
+    focusNeed(state, mat) {
+        return EUBot.sheet(state, mat).focus || EURulesData.BOT.FOCUS_CUBES;
+    },
+
     /** The Towns of the Opponent that can take the Covert Action's Unrest. */
     spyTargets(state, mat, enemyId) {
         void mat;
         const other = EUBotAdmin.matOf(state, enemyId);
         if (!other) return [];
-        const rows = (other.towns || []).filter(t => !t.unrest);
+        const open = new Set(EURebels.provinces(other).filter(p => !p.unrest && !p.rebel && !p.occupied).map(p => p.name));
+        const rows = (other.towns || []).filter(t => open.has(t.name));
         const rank = t => (t.capital ? 0 : t.size === 'large' ? 1 : 2);
         return rows.slice().sort((a, b) => rank(a) - rank(b)
             || String(a.name).localeCompare(String(b.name)));
@@ -495,7 +523,7 @@ EUBotAdmin.walk = function walk(state, mat, which, node, turn, opened) {
             case N.MILESTONE:
             case N.DISCARD: {
                 const have = (focus[target] ? focus[target].cubes : 0);
-                const need = EURulesData.BOT.FOCUS_CUBES;
+                const need = A.focusNeed(state, mat);
                 if (have < need) {
                     return { step: 'end', next: null,
                         why: 'узлы 2-4: жетонов ' + have + ' из ' + need + ' — карта откладывается' };
@@ -656,10 +684,14 @@ EUBotAdmin.walk = function walk(state, mat, which, node, turn, opened) {
             //    Dice. No → Covert Action: Add 2 [Unrest] to Opponent's [Towns]."
             case N.START: {
                 const enemies = A.enemies(state, mat);
-                const pr = enemies.find(id => A.matOf(state, id));
+                const npr = enemies.some(id => !A.matOf(state, id));
+                const atWar = enemies.some(id => A.matOf(state, id));
+                // At War with NPRs only, the page goes to MILITARY; at peace it
+                // still spies on a selected Opponent.
+                const pr = atWar || !npr ? A.spyOpponent(state, mat, turn) : null;
                 if (pr) {
                     const unrest = A.unrestCount(state, pr);
-                    if (unrest >= BOT.SPY_UNREST_LIMIT) {
+                    if (atWar && unrest >= BOT.SPY_UNREST_LIMIT) {
                         return { step: 'spyRoll', target: pr, next: null,
                             why: 'узел 1: у ' + pr + ' уже ' + unrest + ' беспокойства — кубики повстанцев' };
                     }
@@ -682,7 +714,7 @@ EUBotAdmin.walk = function walk(state, mat, which, node, turn, opened) {
                     return { step: 'military', target: npr, next: null,
                         why: 'узел 2: война с неигровой державой ' + npr + ' — к военной схеме' };
                 }
-                return { step: 'goto', next: N.START, why: 'узел 2: войны с неигровой державой нет — к выбору соперника' };
+                return { step: 'end', next: null, why: 'узел 2: подходящего соперника нет' };
             }
             default:
                 return null;

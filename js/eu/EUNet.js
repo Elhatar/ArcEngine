@@ -18,6 +18,8 @@ const EUNet = {
     code: null,            // room code
     seat: null,            // my seat number
     token: null,           // private return token
+    resuming: false,       // the first join after a page reload is on its way
+    SEAT_KEY: 'eu_seat',   // Store: the seat of this tab, for a page reload
     n: 0,                  // counter of the last sent command
     retries: 0,
     queue: [],             // commands sent while the socket was opening
@@ -27,6 +29,31 @@ const EUNet = {
     url() {
         const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
         return proto + '//' + location.host + '/eu';
+    },
+
+    /**
+     * Take the seat this tab held before the page was reloaded: `open` then joins
+     * with its private token. Per tab, so a second player in another tab of the
+     * same browser never takes the first one's seat.
+     */
+    restore() {
+        const raw = typeof Store === 'undefined' ? null : Store.getTab(this.SEAT_KEY);
+        const at = raw ? raw.indexOf(' ') : -1;
+        if (at < 1) return false;
+        // An invitation to another party wins over the seat of the last one.
+        const invited = new URLSearchParams(location.search || '').get('room');
+        if (invited && invited.toUpperCase() !== raw.slice(0, at)) return false;
+        this.code = raw.slice(0, at);
+        this.token = raw.slice(at + 1);
+        this.resuming = true;
+        return true;
+    },
+
+    /** Keep the seat for a reload, or drop it once the party is left or over. */
+    keepSeat(on) {
+        if (typeof Store === 'undefined') return;
+        if (on && this.code && this.token) Store.setTab(this.SEAT_KEY, this.code + ' ' + this.token);
+        else Store.removeTab(this.SEAT_KEY);
     },
 
     on(kind, fn) {
@@ -81,6 +108,7 @@ const EUNet = {
         this.retries = this.MAX_RETRY;   // no auto-reconnect after a deliberate close
         this.code = null;
         this.token = null;
+        this.keepSeat(false);
         this.queue = [];
         if (this.ws) this.ws.close();
         this.ws = null;
@@ -96,7 +124,7 @@ const EUNet = {
     /** Everything a panel needs: create a party, join one, or act at the table. */
     create(name, scenario) { this.raw({ t: 'create', name, scenario: scenario || '' }); return this; },
     join(code, name) { this.raw({ t: 'join', code: String(code || '').toUpperCase(), name }); return this; },
-    leave() { this.raw({ t: 'leave' }); this.code = null; this.seat = null; this.token = null; return this; },
+    leave() { this.raw({ t: 'leave' }); this.code = null; this.seat = null; this.token = null; this.keepSeat(false); return this; },
 
     /** Ask the server for a full snapshot over the host's connection. */
     save() { if (this.code && this.state === 'on') this.raw({ t: 'save' }); return this; },
@@ -130,8 +158,12 @@ const EUNet = {
             this.code = msg.code;
             this.seat = msg.seat;
             this.token = msg.token || this.token;
+            this.resuming = false;
+            this.keepSeat(true);
             this.emit('open', { seat: msg.seat, code: msg.code });
         } else if (msg.t === 'view') {
+            // A finished party is not returned to: F5 opens the lobby again.
+            if (msg.view) this.keepSeat(msg.view.phase !== 'over');
             this.emit('view', msg.view);
         } else if (msg.t === 'rejected') {
             this.emit('rejected', { cmd: msg.cmd, message: msg.message, n: msg.n });
@@ -146,6 +178,14 @@ const EUNet = {
         } else if (msg.t === 'rooms') {
             this.emit('view', { rooms: msg.rooms });
         } else if (msg.t === 'error') {
+            if (this.resuming) {
+                // The party is gone (the server restarted, or nobody came back in
+                // time): forget the seat and let the lobby work from scratch.
+                this.resuming = false;
+                this.code = null; this.seat = null; this.token = null;
+                this.keepSeat(false);
+                this.emit('open', {});
+            }
             this.emit('rejected', { cmd: null, message: msg.message });
         }
     },

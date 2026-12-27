@@ -17,6 +17,16 @@ const Store = {
     remove(key) {
         try { localStorage.removeItem(key); } catch (e) { /* nothing to remove */ }
     },
+    // The same for one browser tab: survives F5, is not shared with other tabs.
+    getTab(key) {
+        try { return sessionStorage.getItem(key); } catch (e) { return null; }
+    },
+    setTab(key, value) {
+        try { sessionStorage.setItem(key, value); return true; } catch (e) { return false; }
+    },
+    removeTab(key) {
+        try { sessionStorage.removeItem(key); } catch (e) { /* nothing to remove */ }
+    },
     // JSON parsing that never throws: a broken value = as if there were no save.
     getJSON(key, fallback = null) {
         const raw = Store.get(key);

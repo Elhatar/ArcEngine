@@ -1319,3 +1319,52 @@ test('Боты: "Prefer Opponent" — узел 2 среди двух NPR одн�
     assert.equal(war.step, 'end');
     assert.match(war.why, /15/, 'отказ посчитан по силе Османов, не Византии');
 });
+
+// --- the second Action of a Bot Card (p. 7, nodes 10-12) ----------------------
+
+/** The bot's Turn at peace with nothing to do for Unrest and Convert. */
+function idleTurn(P, id) {
+    const state = party(P); state.turn.phase = 'action'; state.turn.seat = 2;
+    const mat = state.mats[2];
+    for (const t of mat.towns) t.unrest = false;
+    mat.cores = []; mat.vassals = [];
+    // One Province of an Area it does not hold whole: no Core, no Dissent.
+    mat.towns = mat.towns.filter(t => !P.R.ownsAllProvinces(state, mat.id, t.area)).slice(0, 1);
+    P.R.setFaith(state, mat.towns[0].area, mat.religion);
+    const ok = P.R.apply(state, { t: 'botCard', id }, { seat: 2 }); assert.equal(ok.ok, true, ok.reason);
+    return { state, mat, tick: () => { const r = P.R.apply(state, { t: 'botTurn' }, { seat: 0 }); assert.equal(r.ok, true, r.reason); } };
+}
+
+test('Боты: первое действие ничего не дало — та же карта играет второе, без новой оплаты', () => {
+    for (const [id, focus] of [['16', 'Economic'], ['22', 'Politics']]) {
+        const P = page(), { state, mat, tick } = idleTurn(P, id), spent = mat.botSpent;
+        tick();
+        assert.equal(mat.botChart, 'focus'); assert.equal(state.turn.seat, 2, 'ход ещё у бота');
+        tick();
+        assert.equal(mat.focus[focus].cubes, 1); assert.equal(mat.botSpent, spent);
+        assert.deepEqual([...mat.botFocusAside], [id]); assert.notEqual(state.turn.seat, 2);
+    }
+});
+
+test('Боты: Focus с нужным числом кубов сразу даёт веху или 3 престижа и сбрасывает кубы', () => {
+    const P = page(), { state, mat, tick } = idleTurn(P, '19');
+    mat.focus = { Warfare: { cubes: P.Bot.sheet(state, mat).focus - 1 } };
+    state.milestones = []; const before = mat.prestige;
+    tick(); tick();
+    assert.equal(mat.focus.Warfare.cubes, 0); assert.equal(mat.prestige, before + 3);
+});
+
+test('Боты: Spy в мире кладёт 2 беспокойства сопернику', () => {
+    const P = page(), { state, mat, tick } = idleTurn(P, '13');
+    const count = () => Object.values(state.mats).filter(m => m !== mat).flatMap(m => m.towns).filter(t => t.unrest).length;
+    const before = count();
+    tick(); assert.equal(mat.botChart, 'spy'); tick();
+    assert.equal(count(), before + 2); assert.notEqual(state.turn.seat, 2);
+});
+
+test('Боты: карта без единого действия даёт престиж за потраченную силу', () => {
+    const P = page(), { state, mat, tick } = idleTurn(P, '13');
+    for (const m of Object.values(state.mats)) if (m !== mat) for (const t of m.towns) t.unrest = true;
+    const before = mat.prestige; tick(); tick();
+    assert.equal(mat.prestige, before + 2, 'карта 13 стоит 2 силы'); assert.notEqual(state.turn.seat, 2);
+});

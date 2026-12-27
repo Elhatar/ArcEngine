@@ -30,6 +30,7 @@ const EUClient = {
         N.on('save', data => { if (onSave) onSave(data); });
         N.on('open', () => { this.live = true; if (this._onConnect) this._onConnect(); });
         N.on('closed', () => { this.live = false; if (this._onDisconnect) this._onDisconnect(); });
+        N.restore();
         N.open();
         return this;
     },
