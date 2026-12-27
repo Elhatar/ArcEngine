@@ -14,6 +14,8 @@ outside the repository; the game itself stays dependency-free and only loads the
   every normal leans sideways and the figure falls apart into flat shards.
 * crawler - the repository holds no sculpt of it, only its photo in the rulebook. It is modelled
   here as a distance field after that photo.
+* carcass / sleeper - the dead Intruder on the deck and the one in the containment cell, modelled the
+  same way as the Adult's body in two more poses. They have no deck base: they lie on the room's own.
 
 Every model is written upright, facing +Z, in Unity's own handedness (UnityPy's OBJ export mirrors X).
 """
@@ -416,6 +418,8 @@ class Field:
         self.lo, self.cell = np.array(lo, float), cell
         self.n = np.ceil((np.array(hi) - lo) / cell).astype(int)
         self.d = np.full(self.n, .2, np.float32)
+        self.smooth = []                    # (centre, axes) of the domes that carry no sinew
+        self.bone = []                      # (path, reach) of blades that run out into bone
 
     def cone(self, a, b, ra, rb, k=.03, flat=None, squash=1.0):
         """Capsule from a to b; `flat` is the direction in which it is thinned by `squash`."""
@@ -539,26 +543,250 @@ def sculpt_crawler():
             F.cone(q[i], q[i] + (q[i] - q[i - 1]) * .35, r[i] * 1.32, r[i] * .7, .008)
             F.cone(q[i], q[i] + [0, r[i] * 2.1, 0], r[i] * .5, .004, .008)
         F.curve([q[-1], (s * .28, T + .36, -.90), (s * .20, T + .50, -.88)], [.036, .034, .004], .01, (1, 0, .3), .5, n=8)
+    F.smooth.append((np.array([0, .72, .44]), np.eye(3)))
+    return F
+
+# --- the dead and the sleeping one ---------------------------------------------------------------
+def head(F, rot, at, gape=0.0):
+    """The Adult's long dome. Its own frame looks along +Z with the crown up; `rot` holds the frame's
+    axes as columns, `at` is the nape, `gape` drops the jaw."""
+    rot, at = np.array(rot, float), np.array(at, float)
+    def w(pts):
+        return np.array(pts, float) @ rot.T + at
+    F.curve(w([(0, .115, .02), (0, .115, .17), (0, .03, .34), (0, -.065, .43)]), [.095, .122, .108, .058], .03, n=12)
+    F.curve(w([(0, -.06, -.02), (0, -.055, .10), (0, -.08, .24)]), [.085, .075, .06], .04)
+    for s in (-1, 1):
+        F.curve(w([(s * .075, .05, .15), (s * .085, -.02, .28), (s * .045, -.085, .41)]), [.03, .028, .016], .018, n=7)
+        F.curve(w([(s * .070, .07, 0), (s * .112, .065, .12), (s * .104, .015, .26), (s * .055, -.055, .40)]), [.010, .017, .017, .008], .006, n=12)
+        F.curve(w([(s * .030, .18, .01), (s * .045, .222, .12), (s * .040, .165, .30)]), [.004, .010, .003], .008, n=10)
+    F.curve(w([(0, -.07, .22), (0, -.12 - gape * .5, .33), (0, -.14 - gape, .42)]), [.058, .045, .022], .018, n=6)
+    for i in range(5):
+        for s in (-1, 1):
+            z = .30 + i * .03
+            x = s * (.048 - i * .006)
+            F.cone(*w([(x, -.085, z), (x, -.13, z + .006)]), .011, .003, .005)
+            F.cone(*w([(x, -.125 - gape * (.45 + i * .14), z), (x, -.085 - gape * (.45 + i * .14), z + .006)]), .010, .003, .005)
+    F.smooth.append((w([(0, .10, .18)])[0], rot))
+
+
+def blade(F, wr, pts, side, r=1.0):
+    """The scythe of a forearm: a flat curved blade with a thick back and a spur behind the wrist."""
+    path = np.array([wr, *pts], float)
+    side = np.array(side, float); side /= np.linalg.norm(side)
+    F.cone(path[0], path[0] + (path[0] - path[1]) * .5, .034 * r, .005, .015)
+    q, w = F.curve(path, [.05 * r] + list(np.linspace(.082, .006, len(pts)) * r), .012, side, .30, n=18)
+    F.bone.append((q, w * 1.15 + .012))
+    back = np.cross(side, np.gradient(path, axis=0)); back /= np.linalg.norm(back, axis=1, keepdims=True) + 1e-9
+    for o, w in ((.050, .017), (-.012, .010)):
+        F.curve(path + back * o * np.linspace(1, .1, len(path))[:, None] * r, np.linspace(w, .003, len(path)) * r, .008, n=18)
+
+
+def limb(F, a, b, c, r, spur=None):
+    """Two sinewy segments with a knob, and an optional thorn, on the joint."""
+    a, b, c = (np.array(x, float) for x in (a, b, c))
+    F.curve([a, a * .5 + b * .5 + [0, .02, 0], b], [r, r * .95, r * .58], .03, n=9, strands=7)
+    F.cone(b, b, r * .74, r * .74, .02)
+    F.curve([b, b * .55 + c * .45 + [0, .012, 0], c], [r * .60, r * .74, r * .46], .02, n=9, strands=6)
+    if spur is not None:
+        F.cone(b, b + np.array(spur, float), r * .5, .006, .015)
+
+
+def claws(F, wr, way, spread, r=.022, drop=0.0):
+    """Three hooked fingers; `way` is where they point, `spread` lies across the palm."""
+    wr, way, spread = (np.array(x, float) for x in (wr, way, spread))
+    for j in (-1, 0, 1):
+        F.curve([wr, wr + way * .5 + spread * j * .7 + [0, .015, 0], wr + way * (1 - .12 * abs(j)) + spread * j + [0, -drop, 0]], [r, r * .85, r * .22], .01, n=7)
+
+
+def tail(F, pts, radii, n=14, spike=None):
+    """Beaded tail; the last bead carries a flat spike."""
+    q, r = F.curve(pts, radii, .014, n=n)
+    for i in range(1, n):
+        F.cone(q[i], q[i] + (q[i] - q[i - 1]) * .35, r[i] * 1.32, r[i] * .7, .008)
+        F.cone(q[i], q[i] + [0, r[i] * 2.0, 0], r[i] * .5, .004, .008)
+    if spike is not None:
+        q, w = F.curve([q[-1], *spike], [r[-1] * 1.1, r[-1] * 1.15, .004], .01, (0, 1, 0), .5, n=8)
+        F.bone.append((q, w * 1.15 + .012))
+
+
+def puddle(F, blots):
+    """What has run out of it: flat drops (x, z, radius) grown together, a finger thick."""
+    for x, z, r in blots:
+        F.cone((x, 0, z), (x + .01, 0, z), r, r, .02, (0, 1, 0), .022 / r)
+
+
+def sculpt_carcass():
+    """A dead Adult on its back: the rib cage burst open, limbs thrown out, the head rolled aside.
+    It lies along Z, head first, and stays low so that it never hides the figures behind it."""
+    F = Field([-1.0, -.02, -1.45], [1.05, .75, 1.15], .0055)
+    # what is left of the trunk: a trough of flesh between the ribs
+    F.curve([(0, .15, -.46), (0, .15, -.24), (0, .13, .02), (0, .15, .26)], [.105, .11, .12, .10], .05)
+    F.cone((-.11, .15, -.42), (.11, .15, -.42), .10, .10, .05)
+    F.cone((-.17, .16, .24), (.17, .16, .24), .095, .095, .05)
+    rng = np.random.default_rng(4)
+    for i in range(15):                                                                # innards
+        x, z = rng.uniform(-.08, .08), rng.uniform(-.24, .20)
+        F.cone((x, .235, z), (x + rng.uniform(-.05, .05), .25, z + rng.uniform(-.07, .07)), .042, .034, .008)
+    F.curve([(.03, .27, -.10), (.16, .30, -.16), (.29, .16, -.20), (.36, .045, -.12), (.46, .035, -.17)], [.026, .028, .026, .028, .016], .008, n=16)
+    for i in range(7):                                                                 # ribs, some of them snapped
+        z = .22 - i * .075
+        w = np.interp(i, [0, 2, 6], [.20, .245, .16])
+        for s in (-1, 1):
+            cut = (i, s) in ((2, 1), (3, 1), (5, -1))
+            pts = [(s * .06, .10, z), (s * w, .17, z + .01), (s * w * 1.06, .33, z + .03), (s * w * .62, .47 - i * .012, z + .06)]
+            F.curve(pts[:3] if cut else pts, [.026, .030, .012] if cut else [.026, .030, .024, .006], .010, n=12)
+    for s in (-1, 1):                                                                  # torn plates of the chest folded outwards
+        F.curve([(s * .22, .27, .20), (s * .33, .30, .06), (s * .32, .22, -.12)], [.03, .07, .02], .015, (s, .9, 0), .30, n=9)
+    # head rolled on its cheek, so that the long profile and the open jaw show from above
+    ang = np.radians(26)
+    fwd = np.array([np.sin(ang), -.03, np.cos(ang)]); fwd /= np.linalg.norm(fwd)
+    crown = np.cross(fwd, [0.0, 1, .1]); crown /= np.linalg.norm(crown)               # towards -X
+    crown = crown + [0, .30, 0]; crown -= fwd * (crown @ fwd); crown /= np.linalg.norm(crown)
+    side = np.cross(crown, fwd)
+    F.curve([(0, .16, .22), (.03, .16, .34), (.075, .155, .44)], [.085, .07, .075], .04, n=8, strands=6)
+    head(F, np.stack([side, crown, fwd], 1), (.075, .155, .44), .10)
+    # scythes: one flung out flat, the other arm bent over the head end
+    limb(F, (.20, .18, .22), (.50, .15, .10), (.66, .09, .36), .066, (.10, .02, -.08))
+    blade(F, (.66, .09, .36), [(.76, .075, .54), (.74, .06, .78), (.60, .045, .98)], (0, 1, .05))
+    limb(F, (-.20, .18, .22), (-.44, .30, .34), (-.62, .10, .12), .066, (-.03, .11, .05))
+    blade(F, (-.62, .10, .12), [(-.74, .08, -.06), (-.78, .06, -.30), (-.68, .045, -.52)], (0, 1, .05))
+    # the small arms have curled up over the chest, as a dead insect's do
+    limb(F, (.15, .22, .14), (.30, .44, .16), (.17, .55, .04), .042, (.06, .05, .03))
+    claws(F, (.17, .55, .04), (-.12, -.04, -.03), (.0, .02, .05), .021, .05)
+    limb(F, (-.15, .20, .10), (-.36, .22, -.02), (-.42, .06, -.22), .042, (-.06, .05, .02))
+    claws(F, (-.42, .06, -.22), (-.02, -.01, -.15), (.055, 0, 0), .021, .02)
+    # hind legs: one knee still up, the other leg stretched on the deck
+    limb(F, (.12, .17, -.44), (.36, .40, -.56), (.44, .08, -.80), .078, (.05, .10, .02))
+    F.curve([(.44, .08, -.80), (.52, .06, -.92), (.55, .04, -1.0)], [.034, .028, .024], .015, n=6)
+    claws(F, (.55, .04, -1.0), (.05, -.01, -.12), (.05, 0, .01), .02)
+    limb(F, (-.12, .16, -.44), (-.36, .13, -.66), (-.32, .06, -.98), .078, (-.09, .05, .0))
+    F.curve([(-.32, .06, -.98), (-.36, .05, -1.10), (-.41, .04, -1.17)], [.034, .028, .024], .015, n=6)
+    claws(F, (-.41, .04, -1.17), (-.08, -.01, -.10), (.04, 0, -.03), .02)
+    tail(F, [(.05, .13, -.50), (.09, .07, -.72), (.02, .055, -.94), (.14, .05, -1.14)], [.062, .05, .04, .028], spike=[(.22, .045, -1.22), (.34, .03, -1.27)])
+    tail(F, [(-.05, .13, -.50), (-.08, .07, -.68), (-.16, .055, -.86), (-.10, .05, -1.08)], [.062, .05, .04, .028], spike=[(-.08, .045, -1.20), (-.13, .03, -1.33)])
+    puddle(F, [(.05, .05, .34), (.30, -.10, .26), (.46, -.18, .20), (-.24, -.02, .22), (-.10, -.34, .22), (.28, .26, .20), (.40, .52, .12), (.66, -.32, .07), (.80, -.20, .045), (-.52, -.12, .10), (-.30, .52, .06)])
+    F.d = np.maximum(F.d, -(np.arange(F.n[1]) * F.cell + F.lo[1])[None, :, None]).astype(np.float32)
     return F
 
 
-def build_crawler():
+def sculpt_sleeper():
+    """An Adult asleep in the containment cell: curled into a ring, the dome on its own hips, the
+    scythes folded along the back and the twin tails wrapped around everything."""
+    F = Field([-1.08, -.02, -1.08], [1.08, .95, 1.08], .0055)
+    def at(deg, r, y):
+        return np.array([r * np.cos(np.radians(deg)), y, r * np.sin(np.radians(deg))])
+    ring = [at(238, .46, .26), at(272, .50, .33), at(308, .52, .40), at(345, .52, .44), at(22, .48, .42)]
+    q, r = F.curve(ring, [.155, .145, .165, .195, .175], .05, n=16)
+    F.cone(at(14, .34, .40), at(14, .66, .40), .13, .13, .07)                          # shoulders
+    F.cone(at(240, .34, .24), at(240, .60, .24), .13, .13, .07)                        # hips
+    for deg in range(292, 377, 13):                                                    # ribs down both flanks
+        c, w = at(deg, .52, np.interp(deg, [290, 345, 376], [.37, .44, .43])), np.interp(deg, [290, 345, 376], [.165, .20, .185])
+        out = at(deg, 1, 0)
+        for s in (-1, 1):
+            F.curve([c + [0, w * .9, 0] + out * s * .04, c + out * s * w * .99 + [0, .04, 0], c + out * s * w * .84 - [0, w * .75, 0]], [.020, .036, .014], .006, n=9)
+    for off, y in ((.62, .80), (-.62, .80), (.95, .30), (-.95, .30)):                  # sinews from the hips to the last rib
+        F.curve([at(a, np.interp(a, [238, 272, 300], [.46, .50, .52]) + off * w, h + y * w) for a, h, w in ((236, .26, .165), (258, .30, .16), (278, .345, .165), (298, .38, .175))], [.022, .034, .030, .010], .010, n=10)
+    for i in range(15):                                                                # plates along the spine
+        t = i / 14 * (len(q) - 1); j = min(int(t), len(q) - 2)
+        c = q[j] + (q[j + 1] - q[j]) * (t - j); w = r[j] + (r[j + 1] - r[j]) * (t - j)
+        back = q[j] - q[j + 1]; back /= np.linalg.norm(back)
+        side = np.cross(back, [0, 1.0, 0])
+        F.cone(c + [0, w - .01, 0], c + [0, w + .055 + .03 * (i % 2), 0] + back * .055, .042, .008, .014)
+        for s in (-1, 1):
+            F.cone(c + [0, w * .88, 0] + side * s * .07, c + [0, w * 1.02, 0] + side * s * .115 + back * .03, .032, .010, .016)
+    # neck and head go on along the ring; the chin rests on the hips and the tails
+    F.curve([at(20, .47, .43), at(40, .50, .42), at(56, .52, .36)], [.15, .10, .085], .04, n=8, strands=7)
+    tip = at(118, .47, .22); nape = at(54, .53, .37)
+    fwd = tip - nape; fwd /= np.linalg.norm(fwd)
+    crown = np.array([0, 1.0, 0]) + at(86, .42, 0); crown -= fwd * (crown @ fwd); crown /= np.linalg.norm(crown)
+    side = np.cross(crown, fwd)
+    head(F, np.stack([side, crown, fwd], 1) * 1.22, nape, .0)
+    # outer scythe: elbow over the shoulder, the blade laid back along the flank
+    limb(F, at(14, .64, .46), at(38, .84, .52), at(8, .90, .34), .075, (.05, .11, .05))
+    blade(F, at(8, .90, .34), [at(350, .91, .28), at(325, .92, .21), at(300, .90, .13)], at(335, 1, .35), 1.12)
+    # inner scythe: folded over the knees in the middle of the ring
+    limb(F, at(14, .36, .46), at(70, .20, .56), at(200, .10, .46), .070, (.0, .11, .03))
+    blade(F, at(200, .10, .46), [at(225, .24, .47), at(236, .44, .53), at(244, .66, .50)], (.35, 1, .1), 1.0)
+    # small arms under the chin
+    limb(F, at(20, .36, .32), at(62, .24, .30), at(100, .30, .12), .046)
+    claws(F, at(100, .30, .12), at(150, .15, 0), at(60, .05, 0), .023, .05)
+    limb(F, at(24, .62, .32), at(44, .78, .24), at(66, .74, .09), .046, (.05, .05, .03))
+    claws(F, at(66, .74, .09), at(160, .15, 0), at(66, .05, 0), .023, .03)
+    # hind legs drawn up
+    limb(F, at(242, .60, .28), at(276, .82, .46), at(250, .86, .12), .088, at(276, .05, .12))
+    F.curve([at(250, .86, .12), at(260, .90, .06), at(272, .88, .05)], [.038, .032, .026], .016, n=6)
+    claws(F, at(272, .88, .05), at(5, .15, 0), at(272, .05, 0), .023, .01)
+    limb(F, at(238, .34, .28), at(300, .20, .42), at(210, .22, .10), .084, (.05, .10, .0))
+    # twin tails around the ring, past the face
+    tail(F, [at(232, .50, .20), at(208, .74, .10), at(170, .86, .07), at(128, .88, .07), at(88, .90, .06)], [.085, .066, .056, .046, .034], n=22, spike=[at(74, .92, .06), at(56, .93, .04)])
+    tail(F, [at(228, .44, .20), at(200, .56, .12), at(168, .66, .09), at(136, .69, .08), at(108, .70, .07)], [.080, .062, .052, .042, .030], n=18, spike=[at(96, .72, .10), at(82, .72, .07)])
+    puddle(F, [(.05, .05, .55), (.45, -.35, .42), (-.35, -.40, .40), (-.45, .30, .40), (.40, .45, .42), (.82, -.05, .16), (-.86, -.10, .13), (.05, -.88, .13), (-.05, .92, .10), (-.72, -.62, .06), (.74, .66, .07)])
+    F.d = np.maximum(F.d, -(np.arange(F.n[1]) * F.cell + F.lo[1])[None, :, None]).astype(np.float32)
+    return F
+
+
+def bone_edges(F, p):
+    """How far each point lies along a blade: 0 on the body and at the wrist, 1 towards the tip."""
+    k = np.zeros(len(p))
+    for path, reach in F.bone:
+        t, fine = np.arange(len(path)), np.linspace(0, len(path) - 1, 300)
+        path, reach = np.stack([np.interp(fine, t, x) for x in path.T], 1), np.interp(fine, t, reach)
+        d, i = cKDTree(path).query(p)
+        k = np.maximum(k, step(.12, .60, i / 299) * step(1, .9, d / reach[i]))
+    return k
+
+
+def tint_carcass(col, p, n, tone):
+    """Wet flesh inside the cage, bone ribs, and the acid it lies in."""
+    cage = step(1.15, .7, np.linalg.norm((p - [0, .24, -.02]) / [.20, .15, .34], axis=1)) * step(.0, .3, n[:, 1])
+    gut = step(.10, .06, np.abs(p[:, 0] - np.interp(p[:, 1], [.03, .16, .30], [.40, .29, .15]))) * step(-.05, -.09, p[:, 2]) * step(-.26, -.22, p[:, 2]) * step(.12, .16, p[:, 0])
+    flesh = np.maximum(cage, gut)[:, None]
+    col = col * (1 - flesh) + ramp(np.clip(tone * 1.5 - .15, 0, 1), ['#1c0307', '#64141a', '#ad423c', '#f0b49a']) * flesh
+    r = np.abs(p[:, 0])
+    rib = (step(.26, .31, p[:, 1]) * step(.10, .13, r) * step(.29, .27, r) * step(-.30, -.27, p[:, 2]) * step(.31, .29, p[:, 2]) * step(.50, .47, p[:, 1]))[:, None] * .8
+    col = col * (1 - rib) + ramp(tone, BONE) * rib
+    return acid(col, p, n, ['#0b1206', '#33481a', '#6f8c2c', '#c6d873'])
+
+
+def tint_sleeper(col, p, n, tone):
+    return acid(col, p, n, ['#121f10', '#3d5a34', '#7d9f5c', '#cfe2a0'])
+
+
+def acid(col, p, n, stops):
+    """The puddle: everything within a finger of the deck that faces up, darker towards the body."""
+    k = (step(.036, .026, p[:, 1]) * step(.2, .6, n[:, 1] + step(.02, .01, p[:, 1])))[:, None]
+    t = np.clip(.38 + .45 * (noise(p, 9, 5) - .5) + .25 * step(.018, .008, p[:, 1]), 0, 1)
+    return col * (1 - k) + ramp(t, stops) * k
+
+
+# Figures modelled here. `size` is the texture, `tint` paints what the common paint job cannot know.
+SCULPTED = {
+    'crawler': dict(sculpt=sculpt_crawler, height=1.15, tris=26000, size=SIZE, deck=(.66, .1)),
+    'carcass': dict(sculpt=sculpt_carcass, height=1.3, tris=24000, size=1536, wash=.80, tint=tint_carcass),
+    'sleeper': dict(sculpt=sculpt_sleeper, height=1.5, tris=26000, size=1536, wash=1.05, tint=tint_sleeper),
+}
+
+
+def build_sculpted(key):
+    model = SCULPTED[key]; size = model['size']
     import fast_simplification
     import xatlas
     from skimage import measure
-    F = sculpt_crawler()
+    F = model['sculpt']()
     # sinew: ridges a few millimetres deep, everywhere but on the smooth dome of the head
     g = np.stack(np.meshgrid(*[np.arange(n) * F.cell + l for n, l in zip(F.n, F.lo)], indexing='ij'), -1).astype(np.float32)
     near = np.abs(F.d) < .03
     q = g[near]
-    dome = step(.10, .20, np.linalg.norm((q - [0, .72, .44]) * [1, 1, .7], axis=1))
+    dome = np.ones(len(q))
+    for at, axes in F.smooth:
+        dome = np.minimum(dome, step(.10, .20, np.linalg.norm((q - at) @ axes * [1, 1, .7], axis=1)))
     F.d[near] += ((noise(q * [1, .45, .8], 34, 11) - .5) * .005 + (noise(q, 70, 12) - .5) * .003) * dome
     v, f, _, _ = measure.marching_cubes(F.d, 0, spacing=(F.cell,) * 3)
     lab, _ = ndimage.label(F.d < 0)
-    size = np.bincount(lab.ravel()); size[0] = 0
-    if (size > 40).sum() > 1:
-        print('  loose parts:', size[size > 40])
-    v, f = fast_simplification.simplify(v.astype(np.float32), f.astype(np.uint32), target_count=26000, agg=4)
+    parts = np.bincount(lab.ravel()); parts[0] = 0
+    if (parts > 40).sum() > 1:
+        print('  loose parts:', parts[parts > 40])
+    v, f = fast_simplification.simplify(v.astype(np.float32), f.astype(np.uint32), target_count=model['tris'], agg=4)
     smooth = ndimage.gaussian_filter(F.d, .7)
     grad = np.stack(np.gradient(smooth), -1)
 
@@ -575,24 +803,33 @@ def build_crawler():
     local = v
     v = v + F.lo
     f = outward(v, vn, f)
-    radius, top = .66, .1
-    write_obj(OUT / 'crawler.obj', *join((v, vt, vn, f), deck_base(radius, top)))
+    if 'deck' in model:
+        write_obj(OUT / (key + '.obj'), *join((v, vt, vn, f), deck_base(*model['deck'])))
+    else:
+        write_obj(OUT / (key + '.obj'), v, vt, vn, f)
+    print('  size', np.ptp(v, 0).round(3), 'triangles', len(f))
 
-    c = dict(INTRUDERS['adult'], height=1.15, props=[]); c.pop('scrap')
+    c = dict(INTRUDERS['adult'], height=model['height'], props=[]); c.pop('scrap')
     ao = occlusion(v, vn, f)
     thin = extremity(v, f, .125)
-    mask, m = raster(vt, f, np.concatenate([local, v, vn, ao[:, None], thin[:, None]], 1), SIZE, SIZE)
+    mask, m = raster(vt, f, np.concatenate([local, v, vn, ao[:, None], thin[:, None]], 1), size, size)
     m = m[mask]
     relief = np.clip(.5 + sample(curve, m[:, :3]), 0, 1)
     p, n, ao, thin = m[:, 3:6], m[:, 6:9], m[:, 9], m[:, 10]
-    tone = np.clip(.42 * relief + .44 * ao ** 1.5 - .02, 0, 1)
-    body = np.zeros((SIZE, SIZE, 3), np.float32)
-    body[mask] = paint_intruder('crawler', c, p, n, ao, thin, relief, None, tone, .02)
+    tone = np.clip(.42 * relief + .44 * np.maximum(ao, 0) ** 1.5 - .02, 0, 1)
+    body = np.zeros((size, size, 3), np.float32)
+    tone = tone * model.get('wash', 1)
+    body[mask] = paint_intruder(key, c, p, n, ao, thin, relief, None, tone, .02)
+    if 'tint' in model:
+        edge = bone_edges(F, p)[:, None]
+        body[mask] = model['tint'](body[mask] * (1 - edge) + ramp(tone * 1.15, BONE) * edge, p, n, tone)
+    side = BASE if 'deck' in model else 0       # the base has its own column of the atlas
     plate = deck_relief(base_uv_disc())
-    atlas = np.zeros((SIZE, SIZE + BASE, 3), np.float32)
-    atlas[:, :SIZE] = bleed(body, mask)
-    atlas[:BASE, SIZE:] = ramp(np.clip(.12 + plate * .32, 0, 1), STEEL)
-    save_jpg(OUT / 'crawler.jpg', atlas)
+    atlas = np.zeros((size, size + side, 3), np.float32)
+    atlas[:, :size] = bleed(body, mask)
+    if side:
+        atlas[:BASE, size:] = ramp(np.clip(.12 + plate * .32, 0, 1), STEEL)
+    save_jpg(OUT / (key + '.jpg'), atlas)
 
     # normal map: the full-resolution field seen from the tangent space of the reduced mesh
     a, b, d = (v[f[:, i]] for i in range(3)); ta, tb, td = (vt[f[:, i]] for i in range(3))
@@ -603,24 +840,25 @@ def build_crawler():
     acc = np.zeros_like(v)
     for i in range(3):
         np.add.at(acc, f[:, i], tan / (np.linalg.norm(tan, axis=1, keepdims=True) + 1e-9))
-    _, tm = raster(vt, f, acc, SIZE, SIZE)
+    _, tm = raster(vt, f, acc, size, size)
     n = n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9)
     t = tm[mask]; t = t - (t * n).sum(1, keepdims=True) * n; t /= np.linalg.norm(t, axis=1, keepdims=True) + 1e-9
     flip = np.sign(((np.cross(vn[f[:, 0]], tan)) * ((e2 * u1[:, :1] - e1 * u2[:, :1]) / det)).sum(1)).mean()
     full = normals(m[:, :3])
     local_n = np.stack([(full * t).sum(1), (full * np.cross(n, t)).sum(1) * np.sign(flip), np.maximum((full * n).sum(1), .2)], 1)
     local_n /= np.linalg.norm(local_n, axis=1, keepdims=True)
-    body = np.zeros((SIZE, SIZE, 3), np.float32) + [0, 0, 1]; body[mask] = local_n
-    normal = np.zeros((SIZE, SIZE + BASE, 3), np.float32) + [127.5, 127.5, 255]
-    normal[:, :SIZE] = bleed(body, mask) * 127.5 + 127.5
-    normal[:BASE, SIZE:] = normal_map(plate, 2.5)
-    save_jpg(OUT / 'crawler-normal.jpg', normal, 88)
+    body = np.zeros((size, size, 3), np.float32) + [0, 0, 1]; body[mask] = local_n
+    normal = np.zeros((size, size + side, 3), np.float32) + [127.5, 127.5, 255]
+    normal[:, :size] = bleed(body, mask) * 127.5 + 127.5
+    if side:
+        normal[:BASE, size:] = normal_map(plate, 2.5)
+    save_jpg(OUT / (key + '-normal.jpg'), normal, 88)
 
 
 def main(keys):
-    for key in keys or [*INTRUDERS, *CHY, 'crawler']:
+    for key in keys or [*INTRUDERS, *CHY, *SCULPTED]:
         print(key, flush=True)
-        build_crawler() if key == 'crawler' else build_chytrid(key) if key in CHY else build_intruder(key)
+        build_sculpted(key) if key in SCULPTED else build_chytrid(key) if key in CHY else build_intruder(key)
 
 
 if __name__ == '__main__':

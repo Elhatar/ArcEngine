@@ -45,7 +45,7 @@ globalThis.window = {
 const { Scene3D } = await import('../client/scene3d.js');
 
 // The method only needs the material cache, the shadow list and a merger; everything else is geometry.
-const host = { scene: {}, shadows: { addShadowCaster() {} }, M: (hex, e) => material(hex, e), mergeStatic: (list) => list };
+const host = { scene: {}, shadows: { addShadowCaster() {} }, M: (hex, e) => material(hex, e), mergeStatic: (list) => list, showModel() {} };
 const TILES = ['archives', 'comms', 'emergency', 'evacA', 'evacB', 'fireControl', 'generator', 'laboratory', 'nest',
     'surgery', 'repository', 'airlock', 'armory', 'cafeteria', 'commandCenter', 'containment', 'contaminated', 'decon',
     'engineRoom', 'hatchControl', 'server', 'storage', 'defense', 'originalServer', 'alarmControl', 'workshop',

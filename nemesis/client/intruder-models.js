@@ -57,6 +57,9 @@ Object.assign(MODEL_SOURCES, {
     adult3: sculpt(INTR, 'adult3', 1.75),
     drone: sculpt(INTR, 'drone', 2.85),
     queen: sculpt(INTR, 'queen', 3.6),
+    // not enemies: the dead Intruder lying in a room and the one asleep in the containment cell
+    carcass: sculpt(INTR, 'carcass', 0.589, true),
+    sleeper: sculpt(INTR, 'sleeper', 0.731, true),
     stinkhorn: sculpt(CHY, 'stinkhorn', 1.785, true),
     deathcap: sculpt(CHY, 'deathcap', 2.285, true),
     chyQueen: sculpt(CHY, 'chyQueen', 3.085, true),
@@ -126,4 +129,13 @@ export function originalModelMesh(scene, type, data) {
         if(!source.texture)mat.diffuseColor=new B.Color3(.58,.64,.48);
         mat.backFaceCulling=false;mat.specularColor=new B.Color3(.18,.18,.18);perScene.set(type,mat);}
     mesh.material=mat;return mesh;
+}
+const templates=new WeakMap();
+/** Another copy of a model that shares its geometry with the first one. Room objects are rebuilt on
+ * every update of the table, so uploading their vertices each time is not an option. */
+export function originalModelCopy(scene, type, data) {
+    let perScene=templates.get(scene);if(!perScene){perScene=new Map();templates.set(scene,perScene);}
+    let first=perScene.get(type);
+    if(!first || first.isDisposed()){first=originalModelMesh(scene,type,data);first.setEnabled(false);first.isPickable=false;perScene.set(type,first);}
+    const mesh=first.clone('original_'+type,null);mesh.setEnabled(true);return mesh;
 }

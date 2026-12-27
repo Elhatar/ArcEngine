@@ -8,7 +8,7 @@ const asset = p => fileURLToPath(new URL(p.startsWith('/client/') ? '..' + p : '
 import { parseObj, MODEL_SOURCES, modelKey } from '../client/intruder-models.js';
 
 test('OBJ miniatures of every enemy and textures parse and fit table scale', () => {
-    assert.equal(Object.keys(MODEL_SOURCES).length,19);
+    assert.equal(Object.keys(MODEL_SOURCES).length,21);
     for(const [type, source] of Object.entries(MODEL_SOURCES)) {
         for (const file of [source.texture, source.bump]) if (file) assert.ok(existsSync(asset(file)),type+' '+file);
         assert.ok(source.texture,type+' is painted'); const obj=readFileSync(asset(source.obj),'utf8'); const mesh=parseObj(obj,source.height,source.pivot);
@@ -28,8 +28,17 @@ test('every enemy type has a miniature, and a pack of Adults uses all three pose
     assert.deepEqual([...poses].sort(),['adult','adult2','adult3']);
     assert.equal(modelKey('adult','i7'),modelKey('adult','i7'));assert.equal(modelKey('fleshbeast','i7'),'breeder');
 });
+// Room pieces without a base of their own: they lie on the deck of the room.
+const LYING=['carcass','sleeper'];
+test('the carcass stays below the figures and the sleeper fits between the panes of its cell',()=>{
+    const size=type=>{const s=MODEL_SOURCES[type],{positions:p}=parseObj(readFileSync(asset(s.obj),'utf8'),s.height,true),r=[0,0,0];
+        for(let i=0;i<p.length;i++)r[i%3]=Math.max(r[i%3],Math.abs(p[i]));return r;};
+    const [cx,cy,cz]=size('carcass'),[sx,sy,sz]=size('sleeper');
+    assert.ok(cy<0.65 && cx<1.2 && cz<1.5,'carcass '+[cx,cy,cz]);
+    assert.ok(sx<1.11 && sz<1.11 && sy<1.8,'sleeper '+[sx,sy,sz]);
+});
 test('a pivoted miniature stands on its base: the middle of the base is the origin',()=>{
-    for(const [type,source] of Object.entries(MODEL_SOURCES)) if(source.pivot) {
+    for(const [type,source] of Object.entries(MODEL_SOURCES)) if(source.pivot && !LYING.includes(type)) {
         const {positions:p}=parseObj(readFileSync(asset(source.obj),'utf8'),source.height,true);
         let x0=9,x1=-9,z0=9,z1=-9;
         for(let i=0;i<p.length;i+=3) if(p[i+1]<0.05) { x0=Math.min(x0,p[i]);x1=Math.max(x1,p[i]);z0=Math.min(z0,p[i+2]);z1=Math.max(z1,p[i+2]); }
