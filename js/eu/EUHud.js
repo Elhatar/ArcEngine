@@ -3666,7 +3666,7 @@ const EUHud = {
             ${this._renderInspectorActions(meta.actions)}
             ${infHtml}
             <dl class="province-facts"><div><dt>${P.esc(L('fact.religion'))}</dt><dd${this._faithTermAttr(meta.faith)}>${P.esc(L('faith.' + (meta.faith || 'unknown')))}</dd></div><div><dt>${P.esc(L('fact.hre'))}</dt><dd>${P.esc(this._hreText(meta.hre, meta.hreLeft))}</dd></div>${meta.gold ? `<div><dt>${P.esc(L('info.goldProvince'))}</dt><dd data-term="goldProvince">${P.esc(L('info.goldPresent'))}</dd></div>` : ''}</dl>
-            <div class="area-city-list">${cities.map(p => `<button data-province-go="${P.esc(p.name)}">${P.shield(p.owner)}<span><b class="${p.capital ? 'is-capital' : ''}">${P.esc(P.city(p.name))}</b>${cityTags(p)}<small>${P.esc(P.realm(p.owner))}${p.size ? ' · ' + P.esc(L('info.largeCity')) : ''}${p.hre ? ' · ' + this._hreText(p.hre, meta.hreLeft) : ''}</small></span>${P.icon('arrow')}</button>`).join('')}</div>
+            <div class="area-city-list">${cities.map(p => `<button data-province-go="${P.esc(p.name)}">${P.shield(p.owner)}<span><b class="${p.capital ? 'is-capital' : ''}">${P.esc(P.city(p.name))}</b>${cityTags(p)}<small>${P.esc(P.realm(p.owner))}${p.size === 'large' ? ' · ' + P.esc(L('info.largeCity')) : ''}${p.hre ? ' · ' + this._hreText(p.hre, meta.hreLeft) : ''}</small></span>${P.icon('arrow')}</button>`).join('')}</div>
             <div class="province-tags">${armies.map(a => `<span>${P.icon('flag')}${P.esc(P.realm(a.realm))} · ${P.esc(L('info.force'))} ${P.esc(a.strength)}</span>`).join('')}</div>
             <p class="inspector-note">${P.esc(L('info.clickCityHint'))}</p>`;
         if (meta.open !== false) this.setTab('info');

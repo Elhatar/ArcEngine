@@ -227,9 +227,11 @@ kbd { font: 9px var(--sans); border: 1px solid #929b8647; color: #b3bba5; min-wi
 .province-owner small { display: block; font-size: 8px; color: #a4b19e; letter-spacing: .15em; }
 .province-owner b { font: 600 22px var(--serif); }
 .province-facts { margin: 0; }
-.province-facts > div { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid #9aaa8c20; font-size: 10px; }
-.province-facts dt { color: #aab9ad; }
-.province-facts dd { margin: 0; text-align: right; color: #e4e4cf; }
+/* The value sits LEFT, the fact's name RIGHT (user request): the DOM keeps
+   dt before dd, so the row runs reversed. */
+.province-facts > div { display: flex; flex-direction: row-reverse; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid #9aaa8c20; font-size: 10px; }
+.province-facts dt { color: #aab9ad; text-align: right; }
+.province-facts dd { margin: 0; text-align: left; color: #e4e4cf; }
 .province-tags { margin-top: 15px; display: grid; gap: 10px; }
 .province-tags > span { display: flex; align-items: center; gap: 8px; font-size: 10px; color: #d4d6ba; line-height: 1.5; }
 .province-tags svg { width: 15px; height: 15px; color: #b5a771; }

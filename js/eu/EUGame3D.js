@@ -1860,7 +1860,8 @@ const EUGame3D = {
         const rows = this.view?.sieges?.provinces || [];
         const cities = this.map.provinces.filter(p => p.area === area).map(p => {
             const row = rows.find(r => r.name === p.name);
-            return { ...p, owner: row ? (row.owner === 'npr' ? row.npr : row.owner) : p.owner };
+            return { ...p, owner: row ? (row.owner === 'npr' ? row.npr : row.owner) : p.owner,
+                size: row ? (row.size === 'large' ? 'large' : 'small') : (p.size ? 'large' : 'small') };
         });
         const armies = (this.view?.sieges?.armies || []).filter(a => String(a.where).toLowerCase() === area.toLowerCase());
         const printed = this.map.areaByName && this.map.areaByName[area];
@@ -1878,11 +1879,13 @@ const EUGame3D = {
         const owner = row ? (row.owner === 'npr' ? row.npr : row.owner) : province.owner;
         const ownerCities = owner && this.view?.sieges?.provinces ? this.view.sieges.provinces.filter(p => EUPresentation.owner(p) === owner).length : 0;
         const st = EUPresentation.cityStatus ? EUPresentation.cityStatus(this.view, name, owner, row) : {};
+        // The live size wins: action cards develop towns and events shrink them,
+        // so the panel must read the table, not the printed atlas.
+        const isLarge = row ? row.size === 'large' : !!province.size;
         const rows = [
             ['Владелец', owner ? EUPresentation.realm(owner) + (ownerCities > 1 ? ` (${ownerCities} гор.)` : '') : 'нейтральная'],
             ['Область', province.area ? EUPresentation.area(province.area) : '—'],
-            ['Размер', province.size ? 'большая' : 'малая'],
-            ['Налоговая ценность', String(province.tax ?? (row?.size === 'large' ? 2 : 1)), 'tax'],
+            ['Размер', isLarge ? 'большая' : 'малая'],
             ['Религия области', EUPresentation.religion(EUPresentation.areaFaith(province.area, this.view, province.religion)).label,
                 typeof EUGlossary !== 'undefined' && EUGlossary.faithTerm ? EUGlossary.faithTerm(EUPresentation.areaFaith(province.area, this.view, province.religion)) : null],
             ['Порт', (() => {
@@ -1893,8 +1896,9 @@ const EUGame3D = {
                 const text = seas.map((label, i) => closed.has(String((G.seas || [])[i]).toUpperCase()) ? label + ' (вне игры)' : label).join(', ');
                 return (G && G.island ? 'островной' : 'есть') + (text ? ' · выход в: ' + text : '');
             })()],
-            ['Столица', province.capital ? 'да' : 'нет'],
         ];
+        // Only a capital says so; other cities carry no capital line at all.
+        if (province.capital) rows.push(['Столица', 'является столицей']);
         if (province.gold) rows.push([this._T('info.goldProvince', null, 'Золотая провинция'), this._T('info.goldPresent', null, 'Есть'), 'goldProvince']);
         const nprManpower = Math.max(0, Number(this.view?.nprManpower?.[province.name]) || 0);
         if (nprManpower) rows.push([this._T('info.nprManpowerToken', null, 'Жетон военной мощи малой державы'), '+' + nprManpower, 'nprManpowerToken']);
