@@ -435,6 +435,9 @@ const EUMap = {
             if (!other) return null;
             return this.project(Number(other[1]), Number(other[2]));
         };
+        // The UI reads place names off the module (EUContentUI, EUGame3D) as well as off
+        // the built map; publish the lookups so option markers can name the map places.
+        this.provinceByName = provinceByName; this.areaByName = areaByName;
         return { year, atlas, provinces: provinceList, provinceByName, areaByName, areaPositionByName, neighborsOf, seaPositionOf,
             realms, ownerOf, tokens: [], regionAnchors, bounds: { x: this.WORLD_X, z: this.WORLD_Z } };
     },

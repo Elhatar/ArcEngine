@@ -18601,7 +18601,7 @@ function scriptView(state, seat) {
         label: c.label || (q.task.step.main ? (card.options.find(o => o.key === c.id)?.text || c.id) : c.id === 'yes' ? 'Выполнить' : c.id === 'no' ? 'Отказаться' : scriptChoiceLabel(c.steps)), choices: [] }))
         : q.kind === 'targets' ? [{ id: 'resolve', label: q.task.step.op === 'returnAlliedUnits' ? 'Вернуть союзные отряды' : q.task.step.op === 'peaceLostClaims' ? 'Послевоенные претензии' : short || text,
             choices: [{ key: 'pick', label: q.task.step.op === 'returnAlliedUnits' ? 'Отряды к возврату: ' + q.count : q.task.step.op === 'peaceLostClaims' ? 'Области: до ' + q.count : short ? 'Выберите: ' + q.count : (goal || label),
-            count: q.count, repeated: q.repeated, optional: q.optional, minimum: q.minimum || 0, options: q.choices.map(c => c.id), labels: Object.fromEntries(q.choices.map(c => [c.id, c.label])), ...((goal || scriptTargetGoal(q.task.step, q.count, short)) ? { goal: goal || scriptTargetGoal(q.task.step, q.count, short) } : {}) }] }]
+            count: q.count, repeated: q.repeated, optional: q.optional, minimum: q.minimum || 0, options: q.choices.map(c => c.id), labels: Object.fromEntries(q.choices.map(c => [c.id, c.label])), ...((goal || scriptTargetGoal(q.task.step, q.count, short, q)) ? { goal: goal || scriptTargetGoal(q.task.step, q.count, short, q) } : {}) }] }]
             : q.kind === 'legacy' ? [{ id: 'resolve', label, choices: q.targets }]
                 : scriptSpecialView(state, q);
     const group = String(q.task?.scope || '').match(/^(.*\/\d+)-\d+$/)?.[1];
@@ -21313,17 +21313,23 @@ function scriptSpecialAnswer(state, q, cmd) {
     if (!result.ok) throw new Error(result.reason);
     return true;
 }
-/** What the player puts on the map for a target step, in plain words: the
- * count, the kind of place and the realm/area it is limited to. */
-function scriptTargetGoal(step, count, short) {
+/** What the player puts on the map for a target step, written out in full:
+ * how many, where, and how many may go into one place. */
+function scriptTargetGoal(step, count, short, q) {
     if (!step || short || ['returnAlliedUnits', 'peaceLostClaims'].includes(step.op)) return null;
     const sel = step.selector || {}, areas = [...(sel.areas || []), ...(sel.names || [])];
     const owner = sel.owner && !['any', 'self'].includes(sel.owner) ? realmTitle(sel.owner) : '';
-    const where = areas.length ? ' в области ' + areas.join(', ') : owner ? ' в державе ' + owner : '';
     const n = Number(count) || 0;
-    if (step.op === 'unrest') return `Беспорядки: ${n} ${n === 1 ? 'город' : n < 5 ? 'города' : 'городов'}${where} — отметьте города на карте`;
-    if (step.op === 'influence') return `Влияние: ${n}${where} — отметьте области на карте`;
-    return `Выберите на карте: ${n}${where}`;
+    if (step.op === 'unrest') {
+        const where = areas.length ? ' в области ' + areas.join(', ') : owner ? ' в городах державы ' + owner : '';
+        return `Положите ${n} ${n === 1 ? 'беспорядок' : 'беспорядка'} в ${n === 1 ? 'один город' : n + ' разных ' + (n < 5 ? 'города' : 'городов')}${where}. Отметьте города на карте.`;
+    }
+    if (step.op === 'influence') {
+        const where = owner ? 'в областях, принадлежащих державе ' + owner : areas.length ? 'в областях ' + areas.join(', ') : 'в областях';
+        const limits = (q?.choices || []).map(c => c.limit != null ? `${c.id} — не больше ${c.limit}` : c.id).join('; ');
+        return `Положите ${n} ${n === 1 ? 'жетон влияния' : 'жетонов влияния'} ${where}. Можно несколько в одну область, но не больше лимита: ${limits}. Отметьте области на карте.`;
+    }
+    return `Выберите на карте: ${n}${owner ? ' в державе ' + owner : areas.length ? ' в областях ' + areas.join(', ') : ''}`;
 }
 function scriptSpecialView(state, q) {
     if (q.kind === 'botOrder') return [{ id: 'resolve', label: 'Порядок сверху вниз', choices: [{ key: 'pick', count: q.count, label: 'Карты бота', options: q.choices.map(c => c.id) }] }];
