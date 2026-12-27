@@ -405,6 +405,11 @@ const EURules = {
                 if (result.log) EURules.log(state, result.log, seat);
                 delete state.contentEvent.waitingBattle; result = scriptRun(state);
             }
+            if (result?.ok && botFightsEventBattle(state)) {
+                if (result.log) EURules.log(state, result.log, seat);
+                const { log, ...outcome } = result;
+                result = { ...outcome, ...scriptRun(state) };
+            }
             if (result?.ok && state.procedureQueue?.length && !state.contentEvent) {
                 if (result.log) EURules.log(state, result.log, seat);
                 const { log, ...outcome } = result;
@@ -8139,7 +8144,14 @@ EURules.add('fabricateClaims', {
 EURules.exploreOptions = function exploreOptions(state, seat) {
     const roll = state.explore && state.explore.seat === seat ? state.explore : null;
     if (!roll || !state.mats[seat]) return [];
-    return EUColonies.discoverable(state, state.mats[seat], roll.face.n, roll.face.hazard);
+    return EUColonies.discoverable(state, exploreMatAfter(state.mats[seat], roll.sail), roll.face.n, roll.face.hazard);
+};
+
+/** The Colonial Claims this seat may turn into a Small Town with Colonize. */
+EURules.colonizeOptions = function colonizeOptions(state, seat) {
+    const mat = state.mats[seat];
+    if (!mat) return [];
+    return EUColonies.colonialClaims(state, mat).filter(area => EUColonies.connected(state, mat, EUColonies.upper(area)));
 };
 
 /** Is there any Territory this Realm could open with any of the die faces? */
@@ -8161,6 +8173,22 @@ function exploreSail(state, mat, seat, ship) {
     if (hostileZone(state, seat, to)) return { reason: 'зона враждебна: корабль не входит в неё исследовательским ходом' };
     if (!K.distantZones(state).has(K.upper(to))) return { reason: 'исследовательский ход кончается в зоне Дальнего континента' };
     return { sail: { from, to } };
+}
+
+/** Every sail `exploreSail` would accept: [{ from, to }]. Empty without the Idea,
+ * because a Ship helps nobody to Explore before "Quest for the New World". */
+function exploreSails(state, mat, seat) {
+    if (!EUColonies.hasQftNW(mat)) return [];
+    const from = [...new Set((mat.armies || []).map(a => a.where))].filter(w => shipCount(mat, spaceKeyOf(state, w), 'lightShip') > 0);
+    return from.flatMap(f => spaceNeighbours(state, spaceKeyOf(state, f)).map(to => ({ from: f, to })))
+        .filter(ship => exploreSail(state, mat, seat, ship).sail);
+}
+/** The mat as it stands after the sail: rules/05 moves the Ship before the die is rolled. */
+function exploreMatAfter(mat, sail) {
+    if (!sail) return mat;
+    const moved = EUState.clone(mat);
+    moveShips(moved, sail.from, sail.to, 'lightShip', 1);
+    return moved;
 }
 
 EURules.add('explore', {
@@ -8190,6 +8218,7 @@ EURules.add('explore', {
         const refuse = reason => { state.rng = rngBefore; return { ok: false, reason }; };
         // A roll taken earlier in this same Action is not rolled again.
         const saved = state.explore && state.explore.seat === ctx.seat ? state.explore : null;
+        const seen = exploreMatAfter(mat, sail || saved?.sail);
         if (saved && cmd.rerolls) return refuse('кубик разведки уже брошен: перебрасывать больше нельзя');
 
         // Roll, then re-roll as asked. Each re-roll is paid when it is made, so the
@@ -8202,7 +8231,7 @@ EURules.add('explore', {
             if (!sail) sail = saved.sail || null;
         } else {
         // A Realm with nothing to open pays for a die it cannot use: refuse first.
-        if (!exploreHasTarget(state, mat)) return refuse('нечего открывать: нужна соседняя территория Дальнего континента или ваш корабль у него');
+        if (!exploreHasTarget(state, seen)) return refuse('нечего открывать: нужна соседняя территория Дальнего континента или ваш корабль у него');
         if (mat.monarch.mil < K.C.EXPLORE_MIL) return refuse(`нужно ${K.C.EXPLORE_MIL} военной власти`);
         if (mat.monarch.dip < dipSpent) return refuse(`нужно ${dipSpent} дипломатии`);
         for (let i = 0; i < wanted; i++) {
@@ -8221,10 +8250,12 @@ EURules.add('explore', {
         }
         // Step 1 ends here when the Territory is not named yet: the Power is paid
         // for the roll, the result is saved, and the clock waits for the pick.
-        if (!saved && !cmd.area) {
+        const options = !saved && !cmd.area ? K.discoverable(state, seen, face.n, face.hazard) : [];
+        // One Territory with the number leaves nothing to choose: it opens at once.
+        const only = options.length === 1 ? options[0] : null;
+        if (!saved && !cmd.area && !only) {
             mat.monarch.mil -= K.C.EXPLORE_MIL;
             mat.monarch.dip -= dipSpent;
-            const options = K.discoverable(state, mat, face.n, face.hazard);
             // A number no Territory of the Realm can show wastes the Action: the
             // roll stands, and the clock moves on instead of holding a dead pick.
             if (!options.length) {
@@ -8239,14 +8270,14 @@ EURules.add('explore', {
             return { ok: true, log: { kind: 'exploreRoll', data: { seat: ctx.seat, number: face.n,
                 hazard: !!face.hazard, rolls, dip: dipSpent, options, ship: sail || null } } };
         }
-        const area = K.upper(cmd.area);
+        const area = K.upper(cmd.area || only);
         if (!area) return refuse('не указана территория');
-        if (K.territoryNumber(area) === null) return refuse('это не территория (Territory с кружком)');
-        if (K.territoryNumber(area) !== face.n) {
+        if (K.territoryNumber(area, state) === null) return refuse('это не территория (Territory с кружком)');
+        if (K.territoryNumber(area, state) !== face.n) {
             return refuse(`выпало ${face.n}: открыть можно территорию с этим числом`);
         }
         if (EURules.isOffLimits(state, area)) return refuse('область вне игры по сценарию');
-        if (!K.discoverable(state, mat, face.n, face.hazard).includes(area)) {
+        if (!K.discoverable(state, seen, face.n, face.hazard).includes(area)) {
             return refuse(face.hazard
                 ? 'при опасности открыть можно только свободную территорию рядом с вашей державой'
                 : 'территория не рядом с вашей державой или уже ваша');
@@ -18420,6 +18451,11 @@ function scriptIdleChoice(state, q) {
 }
 
 const SCRIPT_SELECTOR_OPS = ['select', 'unrest', 'claim', 'removeClaim', 'influence', 'develop', 'faith', 'rebels', 'relation', 'province', 'succession', 'expand', 'dnpr', 'war', 'removeHoldings', 'crusade', 'truce', 'endAlliance', 'cb', 'removeTruce', 'removeOpponentTokens', 'removeInfluenceOf'];
+/** Does the open Event wait for a Battle that a Bot has to continue? */
+function botFightsEventBattle(state) {
+    const battle = state.contentEvent?.waitingBattle && battleAt(state);
+    return !!battle && !battle.resolution && !!state.mats[battle.attacker]?.bot;
+}
 function scriptRun(state) {
     let iterations = 0;
     while (state.contentEvent?.version === EURulesData.EVENT.SCRIPT_VERSION) {
@@ -18444,7 +18480,17 @@ function scriptRun(state) {
             continue;
         }
         p.queueAt = 0; scriptReads.delete(state);
-        if (p.waitingBattle) return { ok: true };
+        if (p.waitingBattle) {
+            if (!botFightsEventBattle(state)) return { ok: true };
+            // Nobody at the table can press "Battle" for a Bot: an Event or a Phase
+            // step that opened its Battle fights it here, round by round.
+            const battle = battleAt(state);
+            const fought = EURules.INTENTS.fight.apply(state, { t: 'fight', where: battle.where }, { seat: battle.attacker });
+            if (!fought.ok) return fought;
+            if (fought.log) EURules.log(state, fought.log, battle.attacker);
+            if (state.contentEvent === p && !battleAt(state)) delete p.waitingBattle;
+            continue;
+        }
         const task = p.tasks.shift();
         if (!task) return scriptFinish(state);
         drainOr15Offers(state, task);
@@ -21037,6 +21083,7 @@ function deusVultCasus(state, mat, target) {
     return scriptAreas(state, target).some(a => near.has(a));
 }
 function eventWarRestrictions(state, who, target, step = {}) {
+    if (matOf(state, who) && !matOf(state, who).bot && dowRestriction(state, matOf(state, who), target)) return false;
     if (scenarioCommandReason(state, { t: 'declareWar', realm: target }, seatOfRealm(state, who))) return false;
     const mat = matOf(state, who), enemy = matOf(state, target);
     if (mat?.hasPassed || enemy?.hasPassed || mat?.interregnum) return false;
@@ -21270,9 +21317,21 @@ function scriptAction(state, task) {
         }
         scriptQuestion(state, task, 'action', choices); return true;
     }
+    if (s.explorePick) {
+        const { face } = s.explorePick;
+        scriptQuestion(state, task, 'action', EUColonies.discoverable(state, exploreMatAfter(mat, s.explorePick.sail), face.n, face.hazard).map(area => ({ id: area,
+            label: 'Выпало ' + face.n + ' · открыть территорию: ' + area, command: { t: 'explore', area } })));
+        return true;
+    }
     const areaOptions = EUGeography.snapshot(state).areas.filter(a => !EURules.isOffLimits(state, a.name)).map(a => a.name);
     const realms = EUNpr.realms(state).filter(r => r.id !== mat.id && scriptAreas(state, r.id).length).map(r => r.id);
     const shipPlaces = [...EUGeography.book().seas.zones.map(z => z.name), ...(mat.towns || []).flatMap(t => EUGeography.port(t.name, state) ? ['port:' + t.name] : [])];
+    const sails = s.action === 'explore' ? exploreSails(state, mat, seat) : [];
+    if (s.action === 'explore' && !exploreHasTarget(state, mat) && !sails.some(sail => exploreHasTarget(state, exploreMatAfter(mat, sail)))) {
+        // Nothing can be found at all: no die to roll and nothing to ask.
+        if (s.onNothing) scriptQueue(state, s.onNothing, task);
+        return true;
+    }
     const destination = s.destination ? scriptValues(state, task, s.destination)[0] || null : null;
     if (s.requireDestination && !destination) return true;
     const fields = {
@@ -21286,11 +21345,14 @@ function scriptAction(state, task) {
         activate: [{ name: 'from', options: (mat.armies || []).filter(a => (!s.from || s.from === a.where) && a.units.some(u => EURulesData.ARMY.LAND.includes(u.type))).map(a => a.where) },
             { name: 'to', options: (s.toAreasOf ? areaOptions.filter(a => scriptAreas(state, scriptRealm(state, s.toAreasOf, task)).includes(a)) : areaOptions).filter(a => !destination || a === destination) }],
         naval: [{ name: 'to', options: shipPlaces.filter(z => !destination || z === destination) }],
-        explore: [{ name: 'area', options: areaOptions.filter(a => EUGeography.area(a, state)?.distant) }, { name: 'rerolls', kind: 'number', min: 0, max: EURulesData.COLONIES.REROLLS_MAX },
-            { name: 'ship', kind: 'optionalObject', columns: [{ name: 'from', options: shipPlaces }, { name: 'to', options: shipPlaces }] }],
+        // rules/05: the die is rolled first, the Territory with its number is named after it.
+        explore: [{ name: 'rerolls', kind: 'number', min: 0, max: EURulesData.COLONIES.REROLLS_MAX },
+            ...(sails.length ? [{ name: 'ship', kind: 'optionalObject', columns: [{ name: 'from', options: [...new Set(sails.map(r => r.from))] }, { name: 'to', options: [...new Set(sails.map(r => r.to))] }] }] : [])],
         alliance: [{ name: 'realm', options: realms.filter(id => nprAllianceInfo(state, mat, id).ok) }],
         war: [{ name: 'realm', options: realms.filter(id => scriptWarAllowed(state, mat.id, id, s) && (!s.target || id === scriptRealm(state, s.target, task))
-            && (!s.selector || scriptSelect(state, task, s.selector).some(r => r.id === id))) }],
+            && (!s.selector || scriptSelect(state, task, s.selector).some(r => r.id === id))
+            // The player cannot decline a mandatory War: offer only a Realm it can really declare on.
+            && (!s.mandatory || mat.bot || scriptCommand(EUState.clone(state), task, { t: 'declareWar', realm: id }).ok)) }],
         convert: [{ name: 'area', options: areaOptions }],
     };
     const commands = { recruit: 'recruit', activate: 'move', naval: 'naval', explore: 'explore', alliance: 'forgeAlliance', war: 'declareWar', convert: 'convertArea' };
@@ -21357,7 +21419,8 @@ function scriptCommand(state, task, cmd) {
         convertArea: { adm: EURulesData.RELIGION.CONVERT_POWER },
         move: { mil: EURulesData.ARMY.RECRUIT_MP }, siege: { mil: EURulesData.SIEGE.ACTION_POWER }, naval: { mil: EURulesData.NAVAL.ACTIVATION_MP },
         explore: { dip: EURulesData.COLONIES.EXPLORE_DIP, mil: EURulesData.COLONIES.EXPLORE_MIL } };
-    const grant = s.normalCost ? {} : budget[cmd.t] || {};
+    if (s.explorePick && cmd.t === 'explore') state.explore = s.explorePick;
+    const grant = s.normalCost || s.explorePick ? {} : budget[cmd.t] || {};
     for (const [field, amount] of Object.entries(grant)) mat.monarch[field] += Number(amount) || 0;
     const oldDucats = mat.ducats;
     state.turn.seat = seat; state.turn.phase = 'action'; state.turn.final = false;
@@ -21368,6 +21431,13 @@ function scriptCommand(state, task, cmd) {
     state.turn.seat = saved.seat; state.turn.phase = saved.phase; state.turn.final = saved.final;
     mat.hasPassed = !!saved.hasPassed; mat.hasTakenTurn = !!saved.hasTakenTurn; state.pending = saved.pending;
     if (!result.ok) { restoreRuleState(state, snapshot); return result; }
+    if (cmd.t === 'explore' && state.explore) {
+        // The number fits several Territories: the roll stands and the Event asks for one.
+        const explorePick = state.explore;
+        delete state.explore;
+        scriptQueue(state, [{ ...s, explorePick }], task);
+        return result;
+    }
     if (cmd.t === 'tradePay') {
         scriptMemory(state, task).tradeNode = cmd.node || null;
         if (s.onlyIncome && cmd.node) {
@@ -23879,8 +23949,9 @@ EURules.add('useDisplay', {
                 Object.assign(mat.monarch, before);
                 if (!explored.ok) return explored;
                 const pending = state.explore && state.explore.seat === ctx.seat ? state.explore : null;
-                // A number with nothing to open spends the Action, as any empty roll does.
-                if (!pending) return close({ explore: explored.log?.data || null, empty: true }, { power: cfg.NAVIGATOR_POWER, keepTurn: true });
+                // A number with nothing to open spends the Action, as any empty roll
+                // does; a number with one Territory has already opened it.
+                if (!pending) return close({ explore: explored.log?.data || null, empty: !explored.log?.data?.area }, { power: cfg.NAVIGATOR_POWER, keepTurn: true });
                 pending.display = { id: display.id, power: cfg.NAVIGATOR_POWER };
                 pending.dipSpent = 0; pending.free = true;
                 // A client that names the Area up front gets it opened when the number

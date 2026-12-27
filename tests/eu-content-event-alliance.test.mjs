@@ -135,22 +135,23 @@ test('310-1B in S1-05: Castile cannot retrieve its permanent Aragon token to acc
     assert.ok(P.s.mats[1].alliances.includes('aragon'));
 });
 
+// An offer nobody can take has one outcome: it is resolved without a question.
 for (const owner of [0, 1]) test('no free/retrievable token for owner ' + owner + ' filters the Event target instead of inventing a fourth token', () => {
     const P = table(); P.s.mats[owner].alliances = ['milan', 'savoy', 'denmark']; P.s.mats[owner].activeAllies = ['milan', 'savoy', 'denmark'];
-    start(P); offer(P); done(P, false); assert.equal(P.s.mats[owner].alliances.length, 3); assert.equal(P.s.mats[0].monarch.mil, 7);
+    start(P); done(P, false); assert.equal(P.s.mats[owner].alliances.length, 3); assert.equal(P.s.mats[0].monarch.mil, 7);
 });
 
 test('legacy overfull Alliance supply is neither silently repaired nor enlarged, with or without Cabinet', () => {
     for (const cabinet of [false, true]) {
         const P = table(); P.s.mats[1].alliances = ['milan', 'savoy', 'denmark', 'venice', ...(cabinet ? ['salzburg'] : [])];
         if (cabinet) P.s.mats[1].ideas = ['DIP-IDEA-02']; const old = plain(P.s.mats[1].alliances);
-        start(P); offer(P); done(P, false); assert.deepEqual(plain(P.s.mats[1].alliances), old);
+        start(P); done(P, false); assert.deepEqual(plain(P.s.mats[1].alliances), old);
     }
 });
 
 test('an existing Alliance is not offered again, duplicated or rewarded as a new acceptance', () => {
     const P = table(); P.s.mats[0].alliances = ['france']; P.s.mats[1].alliances = ['netherlands'];
-    start(P); offer(P); done(P); assert.equal(P.s.mats[0].alliances.length, 1); assert.equal(P.s.mats[1].alliances.length, 1);
+    start(P); done(P); assert.equal(P.s.mats[0].alliances.length, 1); assert.equal(P.s.mats[1].alliances.length, 1);
     assert.equal(P.s.mats[0].monarch.mil, 7); assert.equal(gains(P).length, 0);
 });
 
@@ -182,7 +183,7 @@ test('101-2A: equal Influence suffices to replace a peaceful NPR Alliance, witho
 for (const active of [false, true]) test('211-1A: target PR at War ' + (active ? 'through its Active NPR' : 'directly') + ' is not eligible; the War is not ended to manufacture a target', () => {
     const P = table(); P.s.wars = [{ id: 'target-war', attacker: 'castile', defender: active ? 'milan' : 'france' }];
     if (active) { P.s.mats[1].alliances = ['milan']; P.s.mats[1].activeAllies = ['milan']; }
-    const wars = plain(P.s.wars); start(P); offer(P); done(P, false); assert.deepEqual(plain(P.s.wars), wars); assert.equal(gains(P).length, 0);
+    const wars = plain(P.s.wars); start(P); done(P, false); assert.deepEqual(plain(P.s.wars), wars); assert.equal(gains(P).length, 0);
 });
 
 test('a supported replaceAny exception bypasses only rival Influence, never the independent/peaceful target rule', () => {

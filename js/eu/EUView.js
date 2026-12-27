@@ -842,6 +842,8 @@ const EUView = {
                 rolls: state.explore.rolls, dip: state.explore.dipSpent,
                 options: EURules.exploreOptions(state, seat),
             } : null,
+            // The Colonial Claims Colonize can settle right now.
+            colonizeAreas: seat != null && state.mats[seat] ? EURules.colonizeOptions(state, seat) : [],
             // What the Draw Phase is waiting for, and what keeping a card costs.
             draw: { phase: state.turn.phase === 'draw', cost: state.turn.cardDraw?.initial ? 0 : EUBudget.keepCost(1),
                 size: EURulesData.CARDS.DRAW,

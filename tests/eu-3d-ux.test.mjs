@@ -322,6 +322,21 @@ test('EUGame3D infoAct dispatches server intents and contextual actions stay las
     assert.deepEqual(c.sent.at(-1), { t: 'trade' });
 });
 
+test('A Territory without a printed Province answers a click: Explore and Colonize reach it by mouse', () => {
+    const c = makeController(), names = [];
+    c.map.areaByName.URAL = { name: 'URAL', provinces: [], distant: true, territory: 1 };
+    c.map.areaByName['WEST SIBERIA'] = { name: 'WEST SIBERIA', provinces: [], distant: true, territory: 1 };
+    c.game.world.showMoveTargets = list => names.push(...list);
+    c.game.applyView({ ...sampleActionView(), explore: { number: 1, hazard: false, rolls: 1, dip: 1, options: ['URAL', 'WEST SIBERIA'] } });
+    assert.equal(c.game.pendingAreaAct, 'explore', 'выбор начинается сразу после броска');
+    assert.ok(names.includes('URAL') && names.includes('WEST SIBERIA'), 'обе территории подсвечены');
+    const before = c.sent.length;
+    c.game.select({ kind: 'province', name: 'Wien' });
+    assert.equal(c.sent.length, before, 'чужая область не принимается');
+    c.game.select({ kind: 'area', name: 'WEST SIBERIA' });
+    assert.deepEqual(c.sent.at(-1), { t: 'explore', area: 'WEST SIBERIA' });
+});
+
 test('EUGame3D autobot starts only when canStep, stops on reject/disconnect, and pauses through the human turn', () => {
     const c = makeController();
     const botView = sampleActionView({ turn: { age: 1, round: 1, phase: 'action', seat: 1 }, bots: { canStep: true } });

@@ -2856,7 +2856,9 @@ const EUWorld3D = {
         const paths = [], color = preview ? '#e2cf98' : '#ffe07a';
         const seenAreas = new Set();
         for (const name of names || []) {
-            const p = this._map.provinceByName[name];
+            // A Territory has no printed Province: its own disc is the mark.
+            const spot = this._map.provinceByName[name] ? null : this._distantPosition(name);
+            const p = this._map.provinceByName[name] || (spot && { name, area: name, x: spot.x, z: spot.z });
             if (!p) continue;
             if (!seenAreas.has(p.area)) {
                 seenAreas.add(p.area);

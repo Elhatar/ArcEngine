@@ -3810,7 +3810,7 @@ const EUHud = {
         });
         if (!dialog.open) dialog.showModal();
     },
-    setMapTargetFields(keys = []) {
+    setMapTargetFields(keys = [], unreachable = new Set()) {
         const wanted = new Set(keys || []);
         for (const select of this.root.querySelectorAll('[data-content-target],select[data-action-value]')) {
             // Relation and deal forms keep their realm lists visible: one map
@@ -3824,7 +3824,7 @@ const EUHud = {
                 // of it: an option with no place of its own (a sea, a ship) or
                 // two options sharing one place stay reachable through the list,
                 // and so does taking back an optional pick.
-                const mapOnly = wanted.has(key) && this._mapAnswersAll(select);
+                const mapOnly = wanted.has(key) && this._mapAnswersAll(select, unreachable);
                 wrap.classList.toggle('map-only-target', mapOnly);
                 if (mapOnly) {
                     const hint = typeof EUI18n !== 'undefined' && EUI18n.lang === 'en' ? 'choose the highlighted map location' : 'выберите подсвеченное место на карте';
@@ -3839,14 +3839,14 @@ const EUHud = {
         }
     },
     /** Can a click on the map express every value of this list? */
-    _mapAnswersAll(select) {
+    _mapAnswersAll(select, unreachable = new Set()) {
         if (select.multiple) return false;
         const options = Array.from(select.options || []), seen = new Set();
         if (options.some(o => !o.value) && !select.required) return false;
         for (const option of options) {
             if (!option.value) continue;
             const place = option.dataset && (option.dataset.mapName || option.dataset.mapArea || option.dataset.mapRealm);
-            if (!place || seen.has(place)) return false;
+            if (!place || seen.has(place) || unreachable.has(option.dataset.mapRealm)) return false;
             seen.add(place);
         }
         return true;

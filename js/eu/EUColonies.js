@@ -287,7 +287,8 @@ const EUColonies = {
      */
     discoverable(state, mat, number, hazard) {
         const own = this.ownAreas(state, mat);
-        const mine = new Set((mat.claims || []).map(c => this.upper(c)));
+        // A Territory with this Realm's own Claim or Town has nothing left to discover.
+        const mine = new Set([...(mat.claims || []), ...(mat.colonies || []).map(c => c.area)].map(c => this.upper(c)));
         return this.territories(state)
             .filter(([name, n]) => n === number && !mine.has(name))
             .filter(([name]) => !hazard || this.vacant(state, name))

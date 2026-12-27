@@ -1462,6 +1462,10 @@ const EUPresentation = {
     },
     characterName(name) {
         if (!name || !this._isRu()) return String(name || '');
+        // Printed Rulers have their conventional Russian names (a few setups
+        // carry their whole printed line after a semicolon).
+        const rulers = this._ru()?.rulers || {}, printed = String(name).split(';')[0].trim();
+        if (Object.hasOwn(rulers, printed)) return rulers[printed];
         const names = {
             'Louis XVI': 'Людовик XVI', 'Louis XV': 'Людовик XV',
             'Privy Council': 'Тайный совет', 'Novus Rex': 'Новый правитель',

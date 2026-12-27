@@ -965,6 +965,10 @@ const EUGame3D = {
         else if (this.selectedTradeNode) this._showTradeNode(this.selectedTradeNode, false);
         else if (this.selectedSea) this._showSeaZone(this.selectedSea, false);
         else if (this.selectedRealm) this._showRealm(this.selectedRealm, false);
+        // A rolled Explore die with several Territories asks for one of them at once.
+        const rolled = view.explore ? `${view.turn?.round}:${view.explore.number}:${view.explore.options}` : '';
+        if (rolled && rolled !== this._exploreAsked && !this.pendingAreaAct && this._canInteract()) this._startAreaPick('explore');
+        this._exploreAsked = rolled;
         this._refreshGuide();
         this._emitBotFeed(view);
         this._syncPlan(view);
@@ -1135,6 +1139,11 @@ const EUGame3D = {
                 text: this.selectedNavy ? T('guide.navalPickDest', { where: this._seaLabel(this.selectedNavy.where), cost: v.economy?.navalMP ?? 1 }) : T('guide.navalPickNavy'),
                 buttons: [{ label: T('guide.cancel', null, 'Отмена'), viewAct: 'cancel' }],
             };
+        } else if (v.explore && this._canInteract()) {
+            // The die is rolled and paid: nothing else is allowed until its Territory is named.
+            const spec = this._areaPickSpec('explore');
+            banner = { tone: 'urgent', icon: 'compass', text: this._areaPickGoal(spec),
+                buttons: this.pendingAreaAct === 'explore' ? [] : [{ label: T('pick.showOnMap', null, 'Показать на карте'), act: 'explore', primary: true }] };
         } else if (ownBattle) {
             /** @type {Array<{label:string,act?:string,viewAct?:string,openTab?:string,primary?:boolean}>} */
             const btns = [{ label: T('guide.openEvents', null, 'Открыть'), openTab: 'events' }];
@@ -1281,11 +1290,16 @@ const EUGame3D = {
         }
         const old = this._genericMapKey || '';
         const names = new Set();
+        // Realms whose name cannot be answered with a click: their list stays.
+        const unreachable = new Set();
+        for (const field of fields) {
+            field.realmAt = this._realmCities(field.realms);
+            const reached = new Set(field.realmAt.values());
+            for (const realm of field.realms) if (!reached.has(realm)) unreachable.add(realm);
+        }
         for (const field of fields) for (const place of Object.keys(field.targets[0].options)) {
             if (field.realms.has(place)) {
-                const owned = (this.view?.sieges?.provinces || []).filter(row => EUPresentation.owner(row) === place).map(row => row.name);
-                const fallback = this.map.provinces.filter(province => province.owner === place).map(province => province.name);
-                for (const city of owned.length ? owned : fallback) names.add(city);
+                for (const [city, realm] of field.realmAt) if (realm === place) names.add(city);
             } else if (field.areas.has(place)) {
                 for (const province of this.map.provinces.filter(p => String(p.area).toLowerCase() === String(place).toLowerCase())) names.add(province.name);
             } else if (this.map.provinceByName[place]) names.add(place);
@@ -1297,7 +1311,7 @@ const EUGame3D = {
         if (root.addEventListener && !this._pickedListening) { this._pickedListening = true; root.addEventListener('change', () => this._syncPickedMarks()); }
         this._syncPickedMarks();
         const mapKeys = [...(this._eventMapTargets?.targets || []).map(t => t.key), ...fields.map(f => f.targets[0].key)];
-        if (this.hud.setMapTargetFields) this.hud.setMapTargetFields(mapKeys);
+        if (this.hud.setMapTargetFields) this.hud.setMapTargetFields(mapKeys, unreachable);
         if (key !== old) {
             // Disarmed picking lights nothing up: highlights advertise that a
             // click answers a form, which a text hint explicitly cancelled.
@@ -1306,6 +1320,21 @@ const EUGame3D = {
                 if (this.world.showMoveTargets) this.world.showMoveTargets([...names], null, { provinceTargets: true });
             }
         }
+    },
+    /** Which city answers for which Realm of a list: the owner's towns first; a
+     *  Realm that holds no town now (a Vassal on its overlord's land) answers
+     *  through its printed Provinces that no other listed Realm owns. */
+    _realmCities(realms) {
+        const at = new Map(), rows = this.view?.sieges?.provinces || [];
+        const holders = new Set();
+        for (const row of rows) {
+            const owner = EUPresentation.owner(row);
+            if (realms.has(owner)) { at.set(row.name, owner); holders.add(owner); }
+        }
+        for (const province of this.map.provinces || []) {
+            if (realms.has(province.owner) && !holders.has(province.owner) && !at.has(province.name)) at.set(province.name, province.owner);
+        }
+        return at;
     },
     /** The province a confirm chip hangs over: the picked city itself, else any
      *  province of the Area, else the Realm's town (its capital first). */
@@ -1361,10 +1390,11 @@ const EUGame3D = {
         // The click that opened the chip is still bubbling: watch for outside
         // presses only on the next tick, so the opening one never closes it.
         setTimeout(() => {
-            if (!this._mapConfirmChip) return;
+            // A second click may already have replaced this chip: only the live one listens.
+            if (this._mapConfirmChip !== chip) return;
             this._mapConfirmAway = ev => {
                 const t = ev && ev.target;
-                if (!t || t === this._mapConfirmChip || (typeof this._mapConfirmChip.contains === 'function' && this._mapConfirmChip.contains(t))) return;
+                if (!t || !this._mapConfirmChip || t === this._mapConfirmChip || (typeof this._mapConfirmChip.contains === 'function' && this._mapConfirmChip.contains(t))) return;
                 this._closeMapConfirm();
             };
             this._mapConfirmEsc = ev => { if (ev && ev.key === 'Escape') this._closeMapConfirm(); };
@@ -1392,10 +1422,8 @@ const EUGame3D = {
         const name = token.province, area = this.map.provinceByName[name]?.area;
         if (!area) return false;
         if (this._eventMapTargets?.names.has(name)) return true;
-        const row = this.view?.sieges?.provinces?.find(p => p.name === name);
-        const owner = row ? EUPresentation.owner(row) : this.map.provinceByName[name].owner;
         return (this._genericMapTargets?.fields || []).some(field => field.command === 'answerEvent'
-            && [name, area, owner].some(key => Object.hasOwn(field.targets[0].options, key)));
+            && (field.realmAt?.has(name) || [name, area].some(key => Object.hasOwn(field.targets[0].options, key))));
     },
     _pickGenericMapTarget(logical, label = '') {
         // Two fields may accept the same place (from / to): the next click
@@ -1449,14 +1477,13 @@ const EUGame3D = {
                 if (this._pickGenericMapTarget(cityName, EUPresentation.city(cityName))) return;
             }
             if (meta.kind !== 'area' && cityName) {
-                const row = this.view?.sieges?.provinces?.find(p => p.name === cityName);
-                const owner = row ? EUPresentation.owner(row) : province?.owner;
+                const owner = this._genericMapTargets.fields.map(field => field.realmAt?.get(cityName)).find(Boolean);
                 // A city click answers an Area option with that Area — the exact
                 // picked city names the confirmation, never the owning realm.
                 if (areaName && this._genericMapTargets.fields.some(field => field.areas.has(areaName))) {
                     this._pickGenericMapTarget(areaName, EUPresentation.city(cityName)); return;
                 }
-                if (owner && this._genericMapTargets.fields.some(field => field.realms.has(owner))) {
+                if (owner) {
                     this._pickGenericMapTarget(owner, EUPresentation.realm(owner)); return;
                 }
             }
@@ -1519,7 +1546,10 @@ const EUGame3D = {
         }
         const areaOnly = meta.kind === 'area';
         const name = meta.kind === 'province' ? meta.name : token && token.province;
-        const province = areaOnly ? this.map.provinces.find(p => p.area === meta.name) : name && this.map.provinceByName[name];
+        // A Territory of a Distant Continent has no printed Province: the Area
+        // itself answers the click, or Explore and Colonize could never reach it.
+        const province = areaOnly ? this.map.provinces.find(p => p.area === meta.name) || (this.map.areaByName?.[meta.name] ? { name: '', area: meta.name } : null)
+            : name && this.map.provinceByName[name];
         if (!province) return;
 
         // An order picked in the catalog waits for its target: the first Area
@@ -1527,6 +1557,10 @@ const EUGame3D = {
         if (this.pendingAreaAct) {
             const act = this.pendingAreaAct;
             const spec = this._areaPickSpec(act);
+            if (spec?.strict && !spec.areas.some(a => String(a).toLowerCase() === String(province.area).toLowerCase())) {
+                this.hud.toast(this._areaPickGoal(spec));
+                return;
+            }
             const label = EUPresentation.area(province.area);
             const ask = EUI18n.lang === 'en' ? `Confirm: ${label} for ${spec?.label || act}` : `Подтвердите: ${label} — ${spec?.label || act}`;
             this._mapConfirm(province.name || province.area, ask, () => {
@@ -1610,8 +1644,8 @@ const EUGame3D = {
             fabricate: { label: T('pick.fabricate', null, 'Претензия'), areas: [] },
             convert: { label: T('pick.convert', null, 'Обращение области'), areas: (v.religion?.areas || []).map(a => a.area) },
             core: { label: T('pick.core', null, 'Щитовая область'), areas: [] },
-            explore: { label: T('pick.explore', null, 'Исследование'), areas: (v.explore?.options || []) },
-            colonize: { label: T('pick.colonize', null, 'Колонизация'), areas: [] },
+            explore: { label: T('pick.explore', null, 'Исследование'), areas: (v.explore?.options || []), strict: true },
+            colonize: { label: T('pick.colonize', null, 'Колонизация'), areas: (v.colonizeAreas || []), strict: true },
             declareWar: { label: T('pick.declareWar', null, 'Объявление войны'), areas: [] },
         };
         const spec = specs[act];
@@ -1627,8 +1661,10 @@ const EUGame3D = {
         const spec = this._areaPickSpec(act);
         if (!spec) return;
         if (!this._canInteract()) return this.hud.toast(this._T('action.notYourTurn', null, 'Сейчас действие недоступно: ход не ваш'));
+        if (spec.strict && !spec.areas.length) return this.hud.toast(this._T('pick.none', null, 'Сейчас нет ни одной подходящей области'));
         const selectedArea = this.selectedArea || (this.selected && this.map.provinceByName[this.selected]?.area) || '';
-        if (selectedArea) {
+        // Explore and Colonize know every legal Area: another selected one is not a target.
+        if (selectedArea && (!spec.strict || spec.areas.some(a => String(a).toLowerCase() === selectedArea.toLowerCase()))) {
             const label = EUPresentation.area(selectedArea);
             const ask = EUI18n.lang === 'en' ? `Confirm: ${label} for ${spec.label}` : `Подтвердите: ${label} — ${spec.label}`;
             this._mapConfirm(this.selected || selectedArea, ask, () => this._runAreaAct(act, selectedArea));
@@ -1638,11 +1674,20 @@ const EUGame3D = {
         this.pendingAreaAct = act;
         if (this.world.setTargetCursor) this.world.setTargetCursor('pick');
         if (spec.areas.length) {
-            const names = spec.areas.map(a => this.map.provinces.find(p => String(p.area).toLowerCase() === String(a).toLowerCase())?.name).filter(Boolean);
+            const names = spec.areas.map(a => this.map.provinces.find(p => String(p.area).toLowerCase() === String(a).toLowerCase())?.name || a).filter(Boolean);
             this._showMoveTargets(names, { preview: false });
         }
-        this.hud.toast(`${spec.label}: ${this._T('pick.clickArea', null, 'щёлкните по области на карте')}${spec.areas.length ? ' · ' + this._T('pick.lit', null, 'подходящие подсвечены') : ''} · Esc — ${this._T('pick.cancel', null, 'отмена')}`);
+        if (spec.strict) {
+            const spot = this.world._distantPosition?.(spec.areas[0]);
+            if (spot && this.world.focus) this.world.focus(spot.x, spot.z);
+            this.hud.toast(this._areaPickGoal(spec));
+        } else this.hud.toast(`${spec.label}: ${this._T('pick.clickArea', null, 'щёлкните по области на карте')}${spec.areas.length ? ' · ' + this._T('pick.lit', null, 'подходящие подсвечены') : ''} · Esc — ${this._T('pick.cancel', null, 'отмена')}`);
         this._refreshGuide();
+    },
+
+    /** What a pick with a closed list of Areas is waiting for, by name. */
+    _areaPickGoal(spec) {
+        return `${spec.label} — ${this._T('pick.oneOf', null, 'выберите на карте')}: ${spec.areas.map(a => EUPresentation.area(a)).join(', ')}`;
     },
 
     /** Send an Area-targeted order picked in the catalog to the chosen Area. */
@@ -1848,7 +1893,7 @@ const EUGame3D = {
         const infRow = (v.diplo?.influenceAction?.areas || []).find(r => String(r.area).toLowerCase() === String(area).toLowerCase());
         const dissent = (v.religion?.areas || []).some(a => String(a.area).toLowerCase() === String(area).toLowerCase());
         const printedArea = this.map.areaByName?.[area];
-        const isDistant = !!(printedArea && printedArea.board && printedArea.board !== 'europe');
+        const isDistant = !!(printedArea && (printedArea.distant || printedArea.territory || printedArea.board && printedArea.board !== 'europe'));
         const owner = ownerRow ? (ownerRow.owner === 'npr' ? ownerRow.npr : ownerRow.owner) : province?.owner;
         const isNpr = !!(ownerRow && ownerRow.owner === 'npr');
         const myId = this.player;
@@ -1896,7 +1941,8 @@ const EUGame3D = {
             else if ((roll.options || []).some(o => String(o).toUpperCase() === String(area).toUpperCase()))
                 actions.push({ act: 'explore', area, icon: 'compass', primary: true,
                     label: T('info.exploreOpen', null, 'Открыть территорию') + ' · ' + roll.number + (roll.hazard ? ' ☠' : '') });
-            actions.push({ act: 'colonize', area, icon: 'castle', label: T('info.colonize', null, 'Колонизовать'), cost: `${econ.colonizeCost ?? 4} ADM` });
+            const settle = this.view?.colonizeAreas;
+            if (!settle || settle.some(o => String(o).toUpperCase() === String(area).toUpperCase())) actions.push({ act: 'colonize', area, icon: 'castle', label: T('info.colonize', null, 'Колонизовать'), cost: `${econ.colonizeCost ?? 4} ADM` });
         }
         if (province && owner && owner !== myId) {
             if (!atWarWithOwner && active && (isNpr || Object.values(v.mats || {}).some(m => m && m.id === owner))) {

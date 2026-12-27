@@ -235,6 +235,21 @@ test('Rebel survivors are written back to map counts after the same owner casual
     assert.equal(b.open, false); assert.equal(P.get('rebelCount')(P.s, 'SEINE'), 5);
 });
 
+test('A Bot fights the Battle of a Phase step itself: no seat at the table can press the button', () => {
+    const P = contentTable(['france', 'england']); units(P, 0, 'SEINE', 6); P.get('setRebelCount')(P.s, 'SEINE', 2);
+    P.s.mats[0].bot = true; P.s.bots[0] = { realm: 'france', level: 'normal' }; P.s.turn.phase = 'peace';
+    flow(P, 'france', { op: 'phaseBattle', area: 'SEINE' });
+    assert.equal(P.s.battles.at(-1).open, false); assert.ok(!P.s.contentEvent?.waitingBattle);
+});
+
+test('A Regent who may not Declare War gets no War target from an Event', () => {
+    const P = contentTable(['france', 'england']), allowed = P.get('scriptWarAllowed');
+    P.s.wars = []; P.s.truces = [];
+    assert.equal(allowed(P.s, 'france', 'england', {}), true);
+    P.s.mats[0].ruler = { ...P.s.mats[0].ruler, regent: true, noWar: true };
+    assert.equal(allowed(P.s, 'france', 'england', {}), false);
+});
+
 test('NPR MC and NC are distinct per-Province ledgers; shared MC is not minted twice', () => {
     const P = contentTable(['france', 'england']); const id = 'burgundy', area = 'BURGUNDY';
     const first = P.get('consumeNprCapacity')(P.s, id, area, false); assert.ok(first > 0);

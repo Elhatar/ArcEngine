@@ -220,3 +220,39 @@ test('colonization price projection includes Colonization Policy and matches the
     assert.equal(P.R.colonizeCostOf(mat),3);
     assert.equal(P.View.build(state,0).economy.colonizeCost,3);
 });
+
+test('Explore: одна подходящая территория открывается сама, из нескольких выбирает игрок', () => {
+    const P = page();
+    let one = 0, many = 0;
+    for (let seed = 1; seed < 60 && (!one || !many); seed++) for (const wide of [false, true]) {
+        const state = party(P, seed), mat = state.mats[0];
+        const all = P.K.territories(state).filter(([, n]) => n === nextFace(P, state).n).map(([name]) => name);
+        // Towns beside every Territory of the number, or beside the first one only.
+        for (const name of wide ? all : all.slice(0, 1)) mat.towns.push({ name: 'own', area: [...P.K.near(state, name)][0] });
+        const face = nextFace(P, state), options = P.K.discoverable(state, mat, face.n, face.hazard);
+        if (!options.length) continue;
+        const res = P.R.apply(state, { t: 'explore' }, { seat: 0 });
+        assert.equal(res.ok, true, res.reason);
+        if (options.length === 1) {
+            one++;
+            assert.equal(state.explore, undefined, 'единственный вариант не спрашивают');
+            assert.ok(mat.claims.includes(options[0]));
+        } else if (options.length > 1) {
+            many++;
+            assert.deepEqual([...P.R.exploreOptions(state, 0)], [...options]);
+            assert.equal(P.R.apply(state, { t: 'pass' }, { seat: 0 }).ok, false);
+            assert.equal(P.R.apply(state, { t: 'explore', area: options[1] }, { seat: 0 }).ok, true);
+            assert.ok(mat.claims.includes(options[1]));
+        }
+    }
+    assert.ok(one && many, `проверены оба случая: ${one}/${many}`);
+});
+
+test('Explore: своя колония больше не предлагается для открытия', () => {
+    const P = page(), state = party(P), mat = state.mats[0];
+    const pick = territoryWith(P, 1);
+    mat.towns.push({ name: 'own', area: pick.neighbour });
+    assert.ok(P.K.discoverable(state, mat, 1, false).includes(pick.territory));
+    mat.colonies = [{ area: pick.territory, type: 'small' }];
+    assert.ok(!P.K.discoverable(state, mat, 1, false).includes(pick.territory));
+});
