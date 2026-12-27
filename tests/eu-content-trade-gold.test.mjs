@@ -151,15 +151,14 @@ test('a refused Trade Ship plan cannot keep the Gold payout or create an inflati
     assert.equal(P.s.contentEvent, null); assert.equal(P.s.tradeDeck.discard.length, 0);
 });
 
-for (const take of [false, true]) test('Bot Naval Gold: optional human income, then mandatory inflation, without repaying Bot Power/Prestige (' + take + ')', () => {
+test('Bot Naval Gold: human income is always taken, then mandatory inflation, without repaying Bot Power/Prestige', () => {
     const P = table(), bot = P.s.mats[0], human = P.s.mats[1]; passive(P);
     bot.bot = true; bot.botPower = 5; bot.botSpent = 1; P.s.bots[0] = { realm: bot.id, level: 'normal' };
     human.hasPassed = true; P.s.tradeDeck = { draw: ['T11-1'], discard: [], setAside: [] };
     const before = { coins: human.ducats, botCoins: bot.ducats, prestige: bot.prestige };
     success(P.run({ t: 'botNaval', action: 'trade' }));
     assert.equal(bot.botPower, 7); assert.equal(P.s.contentEvent.question.seat, 1);
-    success(answer(P, take ? 'wien' : 'no'));
-    if (take) {
+    {
         assert.equal(P.s.contentEvent.source, 'botTrade'); assert.equal(P.s.contentEvent.question.task.step.op, 'tradeGold');
         assert.equal(P.s.contentEvent.question.seat, 1); assert.equal(P.View.build(P.s, 0).eventResolution.decision, undefined);
         assert.equal(P.View.build(P.s, 1).bots.canStep, false); reject(P, { t: 'botTurn' });
@@ -170,8 +169,8 @@ for (const take of [false, true]) test('Bot Naval Gold: optional human income, t
     }
     assert.equal(P.s.contentEvent, null); assert.equal(P.s.turn.seat, 0, 'Naval must continue at its next chart node');
     assert.equal(bot.botPower, 7); assert.equal(bot.botSpent, 1); assert.equal(bot.interest.length, 0);
-    assert.equal(bot.ducats, before.botCoins); assert.equal(bot.prestige, before.prestige + (take ? 2 : 0));
-    assert.equal(human.ducats, before.coins + (take ? 16 : 0)); assert.equal(human.interest.length, take ? 1 : 0);
+    assert.equal(bot.ducats, before.botCoins); assert.equal(bot.prestige, before.prestige + 2);
+    assert.equal(human.ducats, before.coins + 16); assert.equal(human.interest.length, 1);
     assert.equal(human.monarch.adm, 3); assert.equal(human.hasPassed, true);
     assert.deepEqual(plain(P.s.tradeDeck.discard), ['T11-1']);
 });
@@ -270,7 +269,6 @@ test('Bot Naval settles multiple human Gold recipients once across a save betwee
     P.s.tradeDeck = { draw: ['T11-1'], discard: [], setAside: [] };
     const coins = Object.values(P.s.mats).map(m => m.ducats), prestige = bot.prestige;
     success(P.run({ t: 'botNaval', action: 'trade' }));
-    success(answer(P, 'wien')); success(answer(P, 'wien'));
     assert.equal(P.s.contentEvent.question.seat, 1); success(answer(P, 'adm'));
     assert.equal(P.s.contentEvent.question.seat, 2); const Q = reload(P);
     for (const R of [P, Q]) success(answer(R, 'interest'));

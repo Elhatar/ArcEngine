@@ -230,8 +230,8 @@ test('Naval: a human receives secondary Wien; another chooses its primary, each 
     P.s.trade.merchants[1].push({ id: 'other1', node: 'Black Sea' });
     P.s.mats[1].hasPassed = true; P.s.tradeDeck = { draw: ['T05-1'], discard: [], setAside: [] };
     success(P.run({ t: 'botNaval', action: 'trade' })); assert.equal(P.s.contentEvent.question.seat, 1);
-    success(answer(P, 'wien')); const Q = reload(P);
-    for (const R of [P, Q]) success(answer(R, 'black-sea'));
+    success(answer(P, 'wien')); assert.equal(P.s.contentEvent, null);
+    const Q = reload(P);
     assert.equal(JSON.stringify(P.s), JSON.stringify(Q.s));
     assert.deepEqual(coins(P).map((n, i) => n - before[i]), [0, 6, 6]);
     assert.equal(b.prestige, prestige + 4); assert.equal(b.botPower, 7); assert.equal(b.botSpent, 1);
@@ -239,14 +239,13 @@ test('Naval: a human receives secondary Wien; another chooses its primary, each 
     assert.deepEqual(plain(P.s.tradeDeck.discard), ['T05-1']);
 });
 
-test('Naval: a stronger rival who declines still forbids the weaker human secondary choice', () => {
+test('Naval: a stronger rival takes its income automatically and still forbids the weaker human secondary choice', () => {
     const P = table(), b = bot(P), before = coins(P), prestige = b.prestige;
     merchant(P, 1, 'Genoa'); merchant(P, 2, 'Genoa'); ship(P, 2, 'GULF OF LION', 2);
     P.s.tradeDeck = { draw: ['T02-3'], discard: [], setAside: [] };
     success(P.run({ t: 'botNaval', action: 'trade' }));
-    assert.equal(P.s.contentEvent.question.seat, 2); success(answer(P, 'no'));
-    assert.deepEqual(coins(P), before); assert.equal(b.prestige, prestige);
     assert.equal(P.s.contentEvent, null);
+    assert.equal(coins(P)[2] > before[2], true); assert.equal(coins(P)[1], before[1]);
 });
 
 for (const secondary of [false, true]) test('Naval tied human rows use Bot Opponent choice, not lowest seat (' + secondary + ')', () => {
@@ -255,9 +254,8 @@ for (const secondary of [false, true]) test('Naval tied human rows use Bot Oppon
     merchant(P, 1, node); merchant(P, 2, node);
     P.s.wars = [{ attacker: b.id, defender: P.s.mats[2].id }];
     P.s.tradeDeck = { draw: ['T05-1'], discard: [], setAside: [] };
-    success(P.run({ t: 'botNaval', action: 'trade' })); success(answer(P, id));
+    success(P.run({ t: 'botNaval', action: 'trade' }));
     const Q = reload(P), rng = P.s.rng;
-    for (const R of [P, Q]) success(answer(R, id));
     assert.equal(JSON.stringify(P.s), JSON.stringify(Q.s)); assert.equal(P.s.rng, rng, 'one War opponent needs no die');
     assert.deepEqual(coins(P).map((n, i) => n - before[i]), [0, 0, 6]); assert.equal(b.prestige, prestige + 2);
     const result = P.s.log.filter(l => l.kind === 'bot').at(-1).data;

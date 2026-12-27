@@ -22,7 +22,7 @@ function explore(hazard = false) {
     throw Error('fixture must find an Exploration die seed');
 }
 
-for (const take of [false, true]) test('Naval Trade: one real card, all Bots paid, recipient-owned optional human income (' + take + ')', () => {
+test('Naval Trade: one real card, all Bots paid, human income is always taken', () => {
     const P = contentTable(['england', 'france', 'castile']);
     for (const i of [0, 1]) { P.s.mats[i].bot = true; P.s.mats[i].botPower = 5; P.s.mats[i].botSpent = 0; }
     P.s.tradeDeck = { draw: ['T13-2'], discard: [], setAside: [] };
@@ -31,16 +31,12 @@ for (const take of [false, true]) test('Naval Trade: one real card, all Bots pai
     const before = { ducats: P.s.mats[2].ducats, prestige: P.s.mats[0].prestige, dip: P.s.mats[2].monarch.dip };
     reject(P, { t: 'botNaval', action: 'trade', card: 'T01-1', node: 'bordeaux' });
     success(P.run({ t: 'botNaval', action: 'trade' }));
-    assert.equal(P.s.tradeDeck.draw.length, 0); assert.equal(P.s.contentEvent.botTrade.card, 'T13-2');
-    assert.equal(P.s.contentEvent.question.seat, 2); assert.equal(P.View.build(P.s, 0).eventResolution.decision, undefined);
+    assert.equal(P.s.tradeDeck.draw.length, 0); assert.equal(P.s.contentEvent, null);
     for (const i of [0, 1]) { assert.equal(P.s.mats[i].botPower, 6); assert.ok(Array.isArray(P.s.trade.merchants[i])); assert.equal(P.s.trade.merchants[i][0].node, 'Bordeaux'); }
-    assert.equal(P.s.turn.seat, 0);
-    const q = P.s.contentEvent.question, Q = reload(P), cmd = { t: 'answerEvent', event: P.s.contentEvent.id, decision: q.token, reward: take ? 'bordeaux' : 'no' };
-    reject(P, cmd, 0); success(P.run(cmd, 2)); success(Q.run(cmd, 2)); assert.equal(JSON.stringify(P.s), JSON.stringify(Q.s));
-    assert.equal(P.s.contentEvent, null); assert.equal(P.s.mats[0].eventsTaken, 0); assert.deepEqual(plain(P.s.tradeDeck.discard), ['T13-2']);
+    assert.equal(P.s.mats[0].eventsTaken, 0); assert.deepEqual(plain(P.s.tradeDeck.discard), ['T13-2']);
     assert.equal(P.s.mats[2].monarch.dip, before.dip); assert.equal(P.s.mats[2].hasPassed, true);
-    assert.equal(P.s.mats[0].prestige, before.prestige + (take ? 2 : 0));
-    assert.equal(P.s.mats[2].ducats > before.ducats, take); assert.equal(P.s.turn.seat, 0);
+    assert.equal(P.s.mats[0].prestige, before.prestige + 2);
+    assert.ok(P.s.mats[2].ducats > before.ducats); assert.equal(P.s.turn.seat, 0);
 });
 
 test('Naval → Explore really researches QftNW and spends one Turn, not a logged placeholder', () => {
@@ -122,8 +118,8 @@ test('Naval Trade: all discards reshuffle; no human Missions means no Bot Presti
     P.s.trade.merchants[1][0].node = 'Bordeaux'; P.s.protection = { 'BAY OF BISCAY': { 1: 2 } };
     ships(P, 1, ['BAY OF BISCAY']); const prestige = m.prestige, ducats = P.s.mats[1].ducats;
     success(P.run({ t: 'botNaval', action: 'trade' }));
-    assert.equal(P.s.tradeDeck.draw.length, 2); assert.equal(P.s.tradeDeck.discard.length, 0);
-    success(answer(P, 'bordeaux'));
+    assert.equal(P.s.tradeDeck.draw.length, 2);
+    assert.equal(P.s.contentEvent, null);
     assert.equal(m.prestige, prestige); assert.ok(P.s.mats[1].ducats > ducats); assert.equal(P.s.tradeDeck.discard.length, 1);
 });
 
