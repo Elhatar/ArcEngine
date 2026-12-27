@@ -265,6 +265,10 @@ const EUHud = {
         hud.addEventListener('focusin', placeIncomeTip);
         hud.addEventListener('mouseover', event => { this._activityPointer(event, true); this._codexOver(event); });
         hud.addEventListener('mouseout', event => { this._activityPointer(event, false); this._codexOut(event); });
+        // Interacting with an open form (variant buttons, target selects,
+        // relation/deal rows) re-arms that form's map-target picking after a
+        // text hint disarmed it — see EUContentUI.bind.
+        if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('eu-map-pick-arm', () => { this._mapPickDisarmed = false; });
         if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('resize', () => this._positionActivityFeed());
         if (typeof ResizeObserver !== 'undefined' && this._els.guide) { this._activityResize = new ResizeObserver(() => this._positionActivityFeed()); this._activityResize.observe(this._els.guide); }
         // The 10-second countdown of a top notification only runs while the tab is
@@ -369,6 +373,12 @@ const EUHud = {
             stop();
             this._cancelCodexHover();
             this._hideCodex(true);
+            // A text hint is a request to LOOK at that place: it disarms the
+            // open form's map-target picking, so a follow-up city click selects
+            // the city instead of answering a pending target. Only the explicit
+            // «… · на карте» chips arm picking themselves.
+            const isPickChip = !!(mapEl.classList && mapEl.classList.contains('variant-locate'));
+            this._mapPickDisarmed = !isPickChip;
             const md = mapEl.dataset;
             if (this._els.dialog && this._els.dialog.open && this._dialogCard && this._dialogKind) {
                 const titleEl = this._els.dialogBody && this._els.dialogBody.querySelector('#eu-dialog-title');
@@ -378,7 +388,7 @@ const EUHud = {
             } else if (this._els.dialog && this._els.dialog.open) {
                 this.closeDialog();
             }
-            if (this._onViewAction) this._onViewAction('mapLink', { kind: md.mapKind, id: md.mapId, label: md.mapLabel || '', alt: md.mapAlt || '' });
+            if (this._onViewAction) this._onViewAction('mapLink', { kind: md.mapKind, id: md.mapId, label: md.mapLabel || '', alt: md.mapAlt || '', pick: isPickChip });
             return;
         }
         const incomeAuto = hit('[data-income-auto]', 'incomeAuto');
@@ -719,7 +729,10 @@ const EUHud = {
             const mp = mat.monarch;
             // A Bot keeps one undivided pool of Power (Solo rules), never ADM/DIP/MIL.
             // Human Realms show the three pools as icon chips, never "3/3/3".
-            const rHtml = mat.bot ? (mat.botPower != null ? ` · ${P.esc(L('roster.botPower'))} ${Math.max(0, (mat.botPower || 0) - (mat.botSpent || 0))}` : '')
+            // The bot pool rides as the same kind of chip; hovering it opens the
+            // codex entry «Сила бота» that explains the scale of the number.
+            const botPowerLeft = Math.max(0, (mat.botPower || 0) - (mat.botSpent || 0));
+            const rHtml = mat.bot ? (mat.botPower != null ? `<span class="roster-mp">${P.mpChip('botpower', botPowerLeft)}</span>` : '')
                 : mp ? `<span class="roster-mp">${P.mpChip('adm', mp.adm ?? 0)}${P.mpChip('dip', mp.dip ?? 0)}${P.mpChip('mil', mp.mil ?? 0)}</span>` : '';
             const roleStr = s.you ? L('roster.you') : mat.bot ? L('roster.bot') : s.name;
             const playable = !!(view.mats && view.mats[s.seat]);
@@ -727,7 +740,7 @@ const EUHud = {
             const name = P.realm(s.realm), locate = L('roster.locate', { realm: name });
             // The whole row is one background: the independent map button is
             // overlaid in its top-left corner, never a second grid column.
-            return `<div class="realm-row-wrap ${active ? 'current' : ''}"><div class="realm-row-main"><button type="button" class="realm-row ${active ? 'current' : ''}" ${playable ? 'data-realm-details' : 'data-realm-go'}="${P.esc(s.realm)}" title="${P.esc(L('realm.dossier'))}: ${P.esc(name)}">${P.shield(s.realm)}<span><b>${P.esc(name)}</b><small>${P.esc(roleStr)}${rHtml}${mat.hasPassed ? ' · ' + P.esc(L('roster.pass')) : ''}</small></span><strong title="${P.esc(L('stat.prestige'))}">${mat.prestige == null ? '—' : P.esc(mat.prestige)}</strong>${active ? '<i class="turn-dot"></i>' : ''}</button><button type="button" class="realm-row-locate" data-roster-focus="${P.esc(s.realm)}" title="${P.esc(locate)}" aria-label="${P.esc(locate)}">${P.icon('search')}</button>${!s.you && playable && !(mat && mat.bot) ? `<button type="button" class="realm-row-deal realm-row-trade" data-trade-open="${P.esc(s.realm)}" title="${P.esc(L('deal.open'))}: ${P.esc(name)}" aria-label="${P.esc(L('deal.open'))}: ${P.esc(name)}">${P.icon('coin')}</button>` : ''}</div>${diplo}</div>`;
+            return `<div class="realm-row-wrap ${active ? 'current' : ''}"><div class="realm-row-main"><button type="button" class="realm-row ${active ? 'current' : ''}" ${playable ? 'data-realm-details' : 'data-realm-go'}="${P.esc(s.realm)}" title="${P.esc(L('realm.dossier'))}: ${P.esc(name)}">${P.shield(s.realm)}<span><b>${P.esc(name)}</b><small>${P.esc(roleStr)}${rHtml}${mat.hasPassed ? ' · ' + P.esc(L('roster.pass')) : ''}</small></span><strong class="realm-prestige" title="${P.esc(L('stat.prestige'))}">${P.icon('laurel')}${mat.prestige == null ? '—' : P.esc(mat.prestige)}</strong>${active ? '<i class="turn-dot"></i>' : ''}</button><button type="button" class="realm-row-locate" data-roster-focus="${P.esc(s.realm)}" title="${P.esc(locate)}" aria-label="${P.esc(locate)}">${P.icon('search')}</button>${!s.you && playable && !(mat && mat.bot) ? `<button type="button" class="realm-row-deal realm-row-trade" data-trade-open="${P.esc(s.realm)}" title="${P.esc(L('deal.open'))}: ${P.esc(name)}" aria-label="${P.esc(L('deal.open'))}: ${P.esc(name)}">${P.icon('coin')}</button>` : ''}</div>${diplo}</div>`;
         }).join('') + this._minorRosterHtml(view);
         this.root.querySelector('[data-seats-count]').textContent = String(seats.filter(s => s.realm).length).padStart(2, '0');
         const mine = seats.find(s => s.you), mat = mine && view.mats && view.mats[mine.seat];
@@ -1007,7 +1020,10 @@ const EUHud = {
             // A ship placement reads for what it is: ships built in a Sea Zone,
             // not an anonymous «did an action» with a water name attached.
             const builtShips = (d.action === 'place' || d.action === 'battle') && d.to && d.ship;
-            if (builtShips) headline = `Построил корабли в ${location(d.to) || P.esc(P.entity(d.to))}`;
+            // The place stays in the detail line: the headline is escaped as
+            // plain text everywhere it renders (feed and journal), so markup
+            // inside it would print as raw HTML.
+            if (builtShips) { headline = 'Построил корабли'; bits.push(location(d.to) || P.esc(P.entity(d.to))); }
             else headline = labels[d.action] || (act ? `Выполнил действие: ${act}` : 'Выполнил действие');
             if (d.idea) bits.push(linkIdea(d.idea));
             if (d.realm) bits.push(linkRealm(d.realm));
@@ -1702,7 +1718,9 @@ const EUHud = {
         const RU_BG = (typeof EU_LOCALE_RU !== 'undefined') && P._isRu() && EU_LOCALE_RU.backgrounds && EU_LOCALE_RU.backgrounds[sc.id];
         const paras = String(RU_BG || sc.background || '').split(/\n{2,}/).map(x => x.trim()).filter(Boolean);
         this._dialogCard = null; this._dialogKind = null;
-        this._els.dialogBody.innerHTML = `<div class="help-content"><span class="eyebrow">${P.esc(L('lobby.background'))}</span><h2 id="eu-dialog-title">${P.esc(sc.id)} · ${P.esc(P.scenarioShortTitle ? P.scenarioShortTitle(sc.id, sc.title) : P.scenario(sc.id, sc.title))}</h2><div class="rules-text">${paras.length ? paras.map(x => `<p>${P.rich(x)}</p>`).join('') : `<p>${P.esc(L('lobby.backgroundEmpty'))}</p>`}</div></div>`;
+        // Purely narrative text: no map links, no glossary terms — a hint here
+        // would pretend the prose carries rules it does not.
+        this._els.dialogBody.innerHTML = `<div class="help-content"><span class="eyebrow">${P.esc(L('lobby.background'))}</span><h2 id="eu-dialog-title">${P.esc(sc.id)} · ${P.esc(P.scenarioShortTitle ? P.scenarioShortTitle(sc.id, sc.title) : P.scenario(sc.id, sc.title))}</h2><div class="rules-text">${paras.length ? paras.map(x => `<p>${P.rich(x, { map: false, terms: false })}</p>`).join('') : `<p>${P.esc(L('lobby.backgroundEmpty'))}</p>`}</div></div>`;
         if (!this._els.dialog.open) this._els.dialog.showModal();
     },
     /** «ВСЕ изменения в подготовке этого сценария»: merged record vs the base page. */
@@ -2578,9 +2596,8 @@ const EUHud = {
         const P = EUPresentation, L = (k, v) => t(k, v);
         this._els.eventCards.innerHTML = list.map((card, i) => {
             const art = card.faceUp && P.art(card);
-            const rawCard = card.faceUp && card.id && P.eventCard ? P.eventCard(card.id) : null;
-            const rulerSk = rawCard && rawCard.ruler && (rawCard.ruler.abilities || rawCard.ruler.skill);
-            const rulerTag = rulerSk ? ` <b class="event-ruler-tag" title="${P.esc(P.characterName(rawCard.ruler.name))}">${P.icon('crown')}${rulerSk.adm ?? 0}/${rulerSk.dip ?? 0}/${rulerSk.mil ?? 0}</b>` : '';
+            // Ruler ADM/DIP/MIL numbers stay inside the opened card («Открыть карту»):
+            // the right-side feed entry names the faction, never its stat line.
             if (card.options && card.options.length && !this._eventChoices[card.id]) this._eventChoices[card.id] = card.options[0].key || card.options[0].choice;
             const ducats = Math.round(Number(card.ducats) || 0);
             const ducatTag = ducats > 0 ? `<b class="event-ducats" title="${P.esc(L('events.ducatsOn'))}">${P.icon('coin')}${ducats}</b>` : '';
@@ -2588,7 +2605,7 @@ const EUHud = {
             const kicker = !card.faceUp ? L('events.closed') : card.realm ? `${L('events.factionOf')} ${P.realm(card.realm)}` : L('events.ofAge');
             return `<article class="event-card ${card.faceUp ? '' : 'face-down'} ${card.realm ? 'is-faction' : ''}"><button class="event-open" data-event-open="${P.esc(card.id)}" ${card.faceUp ? '' : 'disabled'}>
                 <span class="event-art ${art ? '' : 'engraved'}" ${art ? `style="background-image:url('${art}')"` : ''}>${art ? '' : P.icon('crown')}${coat}${ducatTag}<i>${String(i + 1).padStart(2,'0')}</i></span>
-                <span class="event-caption"><small>${P.esc(kicker).toUpperCase()}${rulerTag}</small><strong>${P.esc(card.faceUp ? P.title(card.title || card.id) : 'История ещё не открыта')}</strong><span>${card.faceUp ? available ? 'Выбрать решение' : 'Осмотреть карту' : 'Будет раскрыто по правилам'} ${P.icon('arrow')}</span></span></button></article>`;
+                <span class="event-caption"><small>${P.esc(kicker).toUpperCase()}</small><strong>${P.esc(card.faceUp ? P.title(card.title || card.id) : 'История ещё не открыта')}</strong><span>${card.faceUp ? available ? 'Выбрать решение' : 'Осмотреть карту' : 'Будет раскрыто по правилам'} ${P.icon('arrow')}</span></span></button></article>`;
         }).join('') || '<div class="empty-inspector">' + P.icon('book') + '<p>События появятся с началом раунда.</p></div>';
     },
 
@@ -3133,7 +3150,11 @@ const EUHud = {
             charBlockHtml = `<div class="detail-character-wrap">${P.characterCardHtml(ch)}${replaceNote}</div>`;
         } else if (evRuler && P.characterCardHtml) {
             const incoming = { name: evRuler.name, skill: evRuler.abilities || evRuler.skill, mortality: evRuler.mortality, dice: evRuler.battleDice || evRuler.dice, illHealth: evRuler.illHealth };
-            charBlockHtml = `<div class="detail-character-wrap">${P.characterCardHtml(incoming, { label: P._isRu() ? 'Правитель события' : 'Event Ruler', compare: myMat && myMat.ruler })}</div>`;
+            // The stat diff against MY ruler belongs only to MY realm's events:
+            // someone else's event shows its ruler as a plain card.
+            const evRealm = rawEv?.realm || card.realm || null;
+            const mine = !!(myMat && myMat.id && evRealm && String(evRealm).toLowerCase() === String(myMat.id).toLowerCase());
+            charBlockHtml = `<div class="detail-character-wrap">${P.characterCardHtml(incoming, { label: P._isRu() ? 'Правитель события' : 'Event Ruler', compare: mine && myMat && myMat.ruler })}</div>`;
         }
         const evActionsHtml = pendingReadOnly
             ? `<small class="muted">${P._isRu() ? 'Это событие сейчас активно — примите решение в панели «События».' : 'This event is currently resolving — make your choice in the Events panel.'}</small><button type="button" data-dialog-close>${P._isRu() ? 'Закрыть' : 'Close'}</button>`
@@ -3151,7 +3172,7 @@ const EUHud = {
                 const i = line.indexOf(':');
                 return P.rich('**' + line.slice(0, i + 1) + '**' + line.slice(i + 1));
             }
-            const rendered = P.rich(card.title === 'Commercial Growth' ? line.replace(/^\\\*\s*/, '') : line);
+            const rendered = P.rich(card.title === 'Commercial Growth' ? line.replace(/^\\\*\s*/, '') : line, { areaFirst: kind === 'event' });
             if (card.title === 'Commercial Growth') {
                 return rendered.replace(P._isRu() ? /«Развитие»/ : /<em>Development<\/em>/,
                     match => `<span class="eu-term" data-term="developmentCard" tabindex="0" role="button">${match}</span>`);
@@ -3160,7 +3181,7 @@ const EUHud = {
         };
         const usesHtml = kind === 'hand' && Number(card.uses) > 0
             ? `<div class="card-uses"><b>Использований: ${P.esc(card.uses)}</b><span>Число использований считается отдельно от стоимости власти монарха.</span></div>` : '';
-        this._els.dialogBody.innerHTML = `<div class="card-detail" style="--deck:${deck[2]}"><div class="detail-illustration ${art ? '' : 'engraved'}">${art ? `<img src="${P.esc(art)}" alt="">` : P.icon(deck[1])}<div class="detail-heading"><span class="detail-deck">${P.icon(deck[1])}${P.esc(deckTitle)}${cardCostHtml ? ' · ' + cardCostHtml : ''}</span><span class="eyebrow">${P.esc(card.id)}${card.type ? ' · ' + P.esc(P.cardType(card.type)) : ''}</span><h2 id="eu-dialog-title">${P.esc(locTitle)}</h2>${card.title && locTitle !== card.title ? `<p class="original-title">${P.esc(card.title)}</p>` : ''}</div></div><div class="detail-copy"><div class="rules-text">${lines.map(line => '<p>' + rulesLine(line) + '</p>').join('')}${locOpts.map(({ opt, loc, hasCrown }) => `<div class="event-option"><div><b>${P.esc(opt.choice || opt.key)}${hasCrown ? ' ' + P.tokenHtml('корона') : ''} · ${P.rich(loc.title)}</b><p>${P.rich(loc.text)}</p></div>${kind === 'event' && !pendingReadOnly && !card.collective ? `<button type="button" class="event-outcome" data-event-pick="${P.esc(id)}" data-event-outcome="${P.esc(opt.key || opt.choice)}" ${this._eventAvailable ? '' : 'disabled'}>Выбрать этот исход</button>` : ''}</div>`).join('')}${!lines.length && !options.length ? '<p>Дополнительного текста в открытом состоянии карты нет.</p>' : ''}</div>
+        this._els.dialogBody.innerHTML = `<div class="card-detail" style="--deck:${deck[2]}"><div class="detail-illustration ${art ? '' : 'engraved'}">${art ? `<img src="${P.esc(art)}" alt="">` : P.icon(deck[1])}<div class="detail-heading"><span class="detail-deck">${P.icon(deck[1])}${P.esc(deckTitle)}${cardCostHtml ? ' · ' + cardCostHtml : ''}</span><span class="eyebrow">${P.esc(card.id)}${card.type ? ' · ' + P.esc(P.cardType(card.type)) : ''}</span><h2 id="eu-dialog-title">${P.esc(locTitle)}</h2>${card.title && locTitle !== card.title ? `<p class="original-title">${P.esc(card.title)}</p>` : ''}</div></div><div class="detail-copy"><div class="rules-text">${lines.map(line => '<p>' + rulesLine(line) + '</p>').join('')}${locOpts.map(({ opt, loc, hasCrown }) => `<div class="event-option"><div><b>${P.esc(opt.choice || opt.key)}${hasCrown ? ' ' + P.tokenHtml('корона') : ''} · ${P.rich(loc.title, { areaFirst: kind === 'event' })}</b><p>${P.rich(loc.text, { areaFirst: kind === 'event' })}</p></div>${kind === 'event' && !pendingReadOnly && !card.collective ? `<button type="button" class="event-outcome" data-event-pick="${P.esc(id)}" data-event-outcome="${P.esc(opt.key || opt.choice)}" ${this._eventAvailable ? '' : 'disabled'}>Выбрать этот исход</button>` : ''}</div>`).join('')}${!lines.length && !options.length ? '<p>Дополнительного текста в открытом состоянии карты нет.</p>' : ''}</div>
             ${usesHtml}${charBlockHtml}${secondaryHtml}
             <div class="detail-actions">${kind === 'hand' ? !card.paid ? `<button class="primary" data-card-keep="true" data-instance="${P.esc(id)}" ${keepAllowed ? '' : 'disabled'}>Оставить · ${P.mpChip('ducats', this._keepCost)}</button><button data-card-keep="false" data-instance="${P.esc(id)}" ${canKeep ? '' : 'disabled'}>Сбросить</button>${appointBtn}` : cleanup && !card.canPlay ? `<button data-card-discard="${P.esc(id)}">Сбросить карту</button>` : `${card.canPlay ? (card.group === 'MIL-10' || card.id?.startsWith('MIL-10-') ? `<button class="primary" data-card-recruit="${P.esc(id)}">Сыграть карту · Набор войск</button>` : card.play && typeof EUContentUI !== 'undefined' ? EUContentUI.form(card.play, 'playCard', card.instance) : `<button class="primary" data-card-play="${P.esc(id)}">Сыграть карту${cardCostHtml ? ' ' + cardCostHtml : ''}</button>`) : card.type === 'Battle Action' && card.group !== 'MIL-10' && !card.id?.startsWith('MIL-10-') ? `<span class="muted">${P.esc(L('hand.battleOnly'))}</span>` : '<span class="muted">Карта оплачена. Сейчас её нельзя сыграть.</span>'}${appointBtn}` : evActionsHtml}</div><small class="source-note">${P._isRu && !P._isRu() ? 'Hold cursor for 0.5s on an icon or underlined term for rules help. Click a realm or area name to locate it on the map.' : 'Удерживайте курсор 0,5 сек. на значке или подчёркнутом термине для справки. Нажмите на название страны или области, чтобы показать на карте.'}</small></div></div>`;
         if (typeof EUContentUI !== 'undefined') EUContentUI.bind(this._els.dialogBody, command => { if (this._onContent) this._onContent(command); });

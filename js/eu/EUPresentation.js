@@ -1244,6 +1244,7 @@ const EUPresentation = {
             stability: ['balance', 'stab', 'Стабильность', 'Stability', 'stability'],
             manpower: ['reserve', 'mil', 'Рекрутский резерв', 'Manpower', 'manpower'],
             mp: ['star', 'gold', 'Власть монарха', 'Monarch Power', 'monarchPower'],
+            botpower: ['star', 'gold', 'Сила бота', 'Bot Power', 'botPower'],
         };
         const spec = map[String(kind || '').toLowerCase()];
         if (!spec) return this.esc(amount == null ? kind : `${amount} ${kind}`);
@@ -1303,6 +1304,7 @@ const EUPresentation = {
                     excludeTerm: opts && opts.excludeTerm,
                     map: opts && opts.map,
                     terms: opts && opts.terms,
+                    areaFirst: !!(opts && opts.areaFirst),
                 });
             }
         }

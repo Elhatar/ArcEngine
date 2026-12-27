@@ -409,6 +409,33 @@ const EUWorld3D = {
     },
     /** Engraved dividing lines between Sea Zones and oceans matching the printed board,
      *  plus blue dashed loops around island Areas and paid cross-edge passages. */
+    // Point-in-ring (even-odd ray cast) against a border ring.
+    _ringContains(ring, x, z) {
+        let hit = false;
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+            const [xi, zi] = ring[i], [xj, zj] = ring[j];
+            if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) hit = !hit;
+        }
+        return hit;
+    },
+    /** True when a dashed island ring encloses cities of an Area that also
+     *  owns provinces on NO island outline — an island of a mainland Area. */
+    _islandRingOfMixedArea(ring) {
+        if (!ring || ring.length < 3 || !this._map || !Array.isArray(this._map.provinces)) return false;
+        const rings = this._atlas.islandBorders || [];
+        const onAnyIsland = p => rings.some(r => r && r.length >= 3 && this._ringContains(r, p.x, p.z));
+        const areas = new Map();
+        for (const p of this._map.provinces) {
+            if (!p.area || !this._ringContains(ring, p.x, p.z)) continue;
+            areas.set(p.area, true);
+        }
+        for (const area of areas.keys()) {
+            const members = this._map.provinces.filter(p => p.area === area);
+            const islanders = members.filter(onAnyIsland);
+            if (islanders.length && islanders.length < members.length) return true;
+        }
+        return false;
+    },
     _buildSeaBoundaries() {
         const borders = this._dividingSeaBorders();
         if (!borders || !borders.length) return;
@@ -438,7 +465,12 @@ const EUWorld3D = {
                 if (mergedRibbon) { mergedRibbon.name = 'seaBoundaryRibbons'; mergedRibbon.isPickable = false; }
             } catch (e) { /* individual ribbons stay */ }
         }
-        const islandRings = this._atlas.islandBorders || [];
+        // A dashed island outline is the «separate Area» look (Corsica & Sardinia,
+        // Sicily, Cyprus). An island city that belongs to a MAINLAND Area —
+        // Baleares→Aragon, Gotland→Götaland & Skåne — must read as part of that
+        // Area instead: its dashed ring is skipped, and the Area's own parchment
+        // border wraps it (the atlas Area rings already cover the island).
+        const islandRings = (this._atlas.islandBorders || []).filter(ring => !this._islandRingOfMixedArea(ring));
         const islandMeshes = islandRings.length
             ? this._dashed('islandBorders', islandRings, 3.8, '#7cc6de', .68, 28, 18, true) : [];
         // Only the paid G/H/I crossings need badges; ordinary sea boundaries

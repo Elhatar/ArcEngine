@@ -192,6 +192,9 @@ const EUGame3D = {
                 }
             }
             else if (action === 'mapLink' && payload) {
+                // A text hint only moves the camera: close any confirm chip it
+                // may hover over. The «… · на карте» chips keep picking armed.
+                if (!payload.pick) this._closeMapConfirm();
                 const ok = world.highlightEntity && world.highlightEntity(payload);
                 // A Realm link is a request to look at that Realm: the camera
                 // flies there and its dossier opens in the inspector too.
@@ -1262,8 +1265,12 @@ const EUGame3D = {
         const mapKeys = [...(this._eventMapTargets?.targets || []).map(t => t.key), ...fields.map(f => f.targets[0].key)];
         if (this.hud.setMapTargetFields) this.hud.setMapTargetFields(mapKeys);
         if (key !== old) {
-            const names = new Set([...(this._eventMapTargets?.names || []), ...(this._genericMapTargets?.names || [])]);
-            if (this.world.showMoveTargets) this.world.showMoveTargets([...names], null, { provinceTargets: true });
+            // Disarmed picking lights nothing up: highlights advertise that a
+            // click answers a form, which a text hint explicitly cancelled.
+            if (!(this.hud && this.hud._mapPickDisarmed)) {
+                const names = new Set([...(this._eventMapTargets?.names || []), ...(this._genericMapTargets?.names || [])]);
+                if (this.world.showMoveTargets) this.world.showMoveTargets([...names], null, { provinceTargets: true });
+            }
         }
     },
     /** The province a confirm chip hangs over: the picked city itself, else any
@@ -1360,14 +1367,17 @@ const EUGame3D = {
     },
     select(meta) {
         if (!meta) return;
+        // A text hint disarms map-target picking: city clicks select cities
+        // again until the player touches the open form (EUContentUI.bind).
+        const pickReady = !(this.hud && this.hud._mapPickDisarmed);
         if (meta.kind === 'realm' && meta.id) {
-            if (this._genericMapTargets && (this._genericMapTargets.fields || []).some(field => field.realms.has(meta.id))) {
+            if (pickReady && this._genericMapTargets && (this._genericMapTargets.fields || []).some(field => field.realms.has(meta.id))) {
                 this._pickGenericMapTarget(meta.id, EUPresentation.realm(meta.id)); return;
             }
             this._focusRealm(meta.id); return;
         }
         if (this._lobbyPickFromBoard(meta)) return;
-        if (this._eventMapTargets && ['eventProvince', 'province'].includes(meta.kind) && this._eventMapTargets.names.has(meta.name)) {
+        if (pickReady && this._eventMapTargets && ['eventProvince', 'province'].includes(meta.kind) && this._eventMapTargets.names.has(meta.name)) {
             const cityName = EUPresentation.city(meta.name);
             const ask = EUI18n.lang === 'en' ? `Confirm: ${cityName}` : `Подтвердите: ${cityName}`;
             this._mapConfirm(meta.name, ask, () => {
@@ -1376,7 +1386,7 @@ const EUGame3D = {
             });
             return;
         }
-        if (this._genericMapTargets && ['eventProvince', 'province', 'area'].includes(meta.kind)) {
+        if (pickReady && this._genericMapTargets && ['eventProvince', 'province', 'area'].includes(meta.kind)) {
             const province = meta.kind === 'area' ? this.map.provinces.find(p => String(p.area).toLowerCase() === String(meta.name).toLowerCase()) : this.map.provinceByName[meta.name];
             const cityName = province?.name || '';
             const areaName = meta.kind === 'area' ? meta.name : province?.area || '';

@@ -102,7 +102,7 @@ select option { background: #15272e; color: #eee6d2; }
    never drag it to the middle of anything. */
 .realm-row-wrap.current::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: #d5bb7a; pointer-events: none; }
 .realm-row-main { position: relative; }
-.realm-row { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; padding: 10px 32px 10px 14px; border: 0; text-align: left; background: transparent; }
+.realm-row { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; padding: 10px 12px 10px 14px; border: 0; text-align: left; background: transparent; }
 .realm-row:hover, .realm-row.current { background: transparent; }
 .realm-row .realm-shield { width: 27px; height: 32px; }
 .realm-row > span { flex: 1; min-width: 0; }
@@ -110,6 +110,11 @@ select option { background: #15272e; color: #eee6d2; }
 .realm-row b { font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
 .realm-row small { margin-top: 2px; font-size: 9px; color: #a5b1aa; }
 .realm-row > strong { flex: 0 0 auto; font: 600 20px var(--serif); color: #d7d6b8; }
+/* The prestige number rides the window edge with its own laurel glyph, so the
+   figure in the seats list names itself. */
+.realm-row .realm-prestige { display: inline-flex; align-items: center; gap: 4px; padding-right: 2px; }
+.realm-row .realm-prestige .eu-icon { width: 13px; height: 13px; color: #c9b77f; stroke-width: 2; }
+.realm-row .turn-dot { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); margin: 0; }
 /* "Show on map" rides on the shield's top-left corner: absolutely placed, so
    it never pushes the crest aside. */
 .realm-row-locate { position: absolute; left: 0; top: 4px; display: grid; place-items: center; width: 17px; height: 17px; padding: 2px; border: 1px solid transparent; border-radius: 3px; color: #d6c596; background: transparent; z-index: 1; }
@@ -1463,8 +1468,6 @@ button.danger-btn .eu-tok-mil { background: #280d0af2; border-color: #f09585cc; 
 .ruler-compare-grid .char-stat-card { margin: 0; padding: 6px 7px; }
 .ruler-compare-grid .char-stat-card.is-incoming { border-color: #e2c57e99; background: #182f2ce8; }
 .ruler-compare-arrow { font-size: 15px; font-weight: 700; color: #e5c97e; }
-.event-ruler-tag { display: inline-flex; align-items: center; gap: 2px; margin-left: 5px; padding: 0 4px; border-radius: 2px; background: #362e18; border: 1px solid #d4b66a88; color: #f7e09b; font: 700 8.5px/1.3 var(--sans); vertical-align: middle; }
-.event-ruler-tag .eu-icon { width: 9px; height: 9px; }
 
 /* ── Cube supply reserve ───────────────────────────────────────────────────── */
 .cubes-reserve-row.is-low strong, .realm-kv.is-low b { color: #ffaba0; }

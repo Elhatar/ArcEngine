@@ -350,7 +350,7 @@ test('EUHud codex enforces 500ms hover hold, opens on disabled action ?, reparen
     assert.equal(ret.hidden, false);
     assert.match(ret.innerHTML, /Русский брак/);
     assert.equal(viewActions.length, 1);
-    assert.deepEqual(JSON.parse(JSON.stringify(viewActions[0])), ['mapLink', { kind: 'realm', id: 'muscovy', label: 'Московия', alt: '' }]);
+    assert.deepEqual(JSON.parse(JSON.stringify(viewActions[0])), ['mapLink', { kind: 'realm', id: 'muscovy', label: 'Московия', alt: '', pick: false }]);
 
     const retBtn = new MockEl('button', { dataset: { returnOpen: '' } });
     ret.appendChild(retBtn);
@@ -492,10 +492,9 @@ test('UX overhaul: unique NPR coats, localized reactive event with ruler compare
     assert.match(evHtml, /data-map-id="england"[^>]*>Англия<\/span>\s+теряет 1/);
     assert.doesNotMatch(evHtml, /›England loses/);
     assert.match(evHtml, /eu-tok-/);
-    assert.match(evHtml, /ruler-compare/);
-    assert.match(evHtml, /Генрих VI Ланкастер/);
+    // Ruler stats live only in the opened card («Открыть карту»), never inline in the panel.
+    assert.doesNotMatch(evHtml, /ruler-compare/);
     assert.match(evHtml, /Эдуард IV/);
-    assert.match(evHtml, /\+2/); // MIL delta 3 - 1
     assert.match(evHtml, /Франция/);
 
     // 3. Cube reserve is always rendered in diplomacy panel even when influenceAction is empty.

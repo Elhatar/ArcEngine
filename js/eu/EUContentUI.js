@@ -37,6 +37,12 @@ const EUContentUI = {
         const P = this._P();
         return P && P.rich ? P.rich(v) : this.escape(v);
     },
+    /** Mission and event prose: a bare capitalized place name is the printed
+     *  AREA (the board marks Realms with «›»), so links prefer the Area. */
+    _prose(v) {
+        const P = this._P();
+        return P && P.rich ? P.rich(v, { areaFirst: true }) : this.escape(v);
+    },
     _help(termId) {
         const P = this._P();
         return P && P.helpBtn ? P.helpBtn(termId, 'eu-help-inline') : '';
@@ -52,7 +58,7 @@ const EUContentUI = {
             : (P && P.translateRulesText ? P.translateRulesText(v) : String(v || ''));
         const ruler = eventId && P && P.eventCard ? P.eventCard(eventId)?.ruler?.name : null;
         const localized = ruler && P.characterName ? text.split(ruler).join(P.characterName(ruler)) : text;
-        return P && P.rich ? P.rich(localized) : this.escape(localized);
+        return P && P.rich ? P.rich(localized, { areaFirst: true }) : this.escape(localized);
     },
     _eventPlain(eventId, v, optKey) {
         const P = this._P();
@@ -125,16 +131,12 @@ const EUContentUI = {
                     : mapRealm ? ` data-map-realm="${esc(mapRealm)}"` : '';
             return `<option value="${esc(o)}"${mapAttr}>${esc(label)}</option>`;
         }).join('');
-        // A decision the player answers by clicking the map needs no button:
-        // every target filled (or a forced single answer) submits itself — the
-        // confirm chip above the clicked place is the confirmation. A card with
-        // a single variant and one required target (Royal Marriage, New
-        // Alliance, a lone Convert) plays the same way.
-        const needsTarget = v => (v.choices || []).some(c => !c.optional && c.count > 0);
+        // An event answer may submit itself once every required target has a
+        // value — the confirm chip above the clicked place is the confirmation.
+        // A CARD never auto-submits: it is played only when its player presses
+        // «Сыграть карту», and the button is always there.
         const autoOk = command === 'answerEvent' && variants.length > 0
-            && !variants.some(v => v.action || (v.choices || []).some(c => c.optional))
-            || command === 'playCard' && variants.length === 1 && !variants[0].action
-                && needsTarget(variants[0]) && !variants[0].choices.some(c => c.optional);
+            && !variants.some(v => v.action || (v.choices || []).some(c => c.optional));
         return `<form class="content-choice ${decision.kind === 'battleCasualties' ? 'battle-loss-choice' : ''}" data-content-form="${esc(command)}" data-content-id="${esc(id)}" ${decision.token == null ? '' : `data-content-decision="${esc(decision.token)}"`}${autoOk ? ' data-content-auto="1"' : ''}>
             ${shownText ? `<p class="content-instruction">${fmt(decision.text)}</p>` : ''}
             ${decision.kind === 'battleCasualties' ? '<p class="battle-loss-help">Выберите один отряд для текущего попадания. Доступные варианты учитывают обязательный порядок потерь; после подтверждения появится следующее попадание.</p>' : ''}
@@ -206,7 +208,7 @@ const EUContentUI = {
             ${missions.hand.map(m => {
                 const loc = P && P.mission ? P.mission(m) : { title: m.title, req: m.requirement, rew: m.reward && m.reward.text };
                 return `<article class="content-mission"><h4>${esc(loc.title)} <span>${this._chip('prestige', '+' + m.prestige)}</span></h4>
-                <p>${this._rich(loc.req)}</p><p class="content-reward"><b><i>Награда:</i></b> ${this._rich(loc.rew)}</p>
+                <p>${this._prose(loc.req)}</p><p class="content-reward"><b><i>Награда:</i></b> ${this._prose(loc.rew)}</p>
                 <p>${m.met === true ? 'Условия выполнены сейчас' : m.met === false ? 'Условия ещё не выполнены' : 'Проверка условия пока недоступна'}</p>
                 ${m.reward && m.reward.supported ? `<details><summary>Выбрать награду</summary>${this.form(m.reward, 'scoreMission', m.id, !missions.canScore || m.met !== true)}</details>` : '<p>Полная награда пока не поддерживается.</p>'}
             </article>`;
@@ -275,20 +277,8 @@ const EUContentUI = {
             ? `<p class="event-actor-line">${P && P.shield ? P.shield(actor.realm, 'mini-shield') : ''}<span>Выбрала держава: <b>${esc(this._realm(actor.realm, actor.name))}</b>${locOpt ? ` · вар. ${esc(pending.option)} (${esc(locOpt.title || '')})` : ''}</span></p>`
             : (locOpt ? `<p class="event-actor-line"><span>Вариант ${esc(pending.option)} · ${esc(locOpt.title || '')}</span></p>` : '');
         const variants = (pending.decision && pending.decision.variants) || [];
-        const isRulerSwap = !!(card && card.ruler && pending.decision && variants.some(v => v.id === 'yes' && String(v.label || '').includes(card.ruler.name)));
-        let rulerHtml = '';
-        if (P && P.characterCardHtml && card && card.ruler && pending.decision) {
-            const incoming = {
-                name: card.ruler.name,
-                skill: card.ruler.abilities || card.ruler.skill,
-                mortality: card.ruler.mortality,
-                dice: card.ruler.battleDice || card.ruler.dice,
-                illHealth: card.ruler.illHealth,
-            };
-            rulerHtml = isRulerSwap && myMat
-                ? `<div class="ruler-compare"><div class="ruler-compare-title">Сравнение правителей</div><div class="ruler-compare-grid">${P.characterCardHtml(myMat.ruler, { label: 'Текущий (заменяется)', emptyText: 'Междуцарствие', compact: true, cls: 'is-current' })}<span class="ruler-compare-arrow" aria-hidden="true">→</span>${P.characterCardHtml(incoming, { label: 'Новый (от события)', compare: myMat.ruler, compact: true, cls: 'is-incoming' })}</div></div>`
-                : `<div class="ruler-compare">${P.characterCardHtml(incoming, { label: 'Правитель события', compact: true })}</div>`;
-        }
+        // Ruler characteristics live only in the opened event card (EUHud.openCard):
+        // among the listed events the panel stays about the choice itself.
         const draft = view.preparedEvent?.event === pending.id ? view.preparedEvent : null;
         const draftHtml = draft ? `<div class="event-draft"><strong>Вы заготовили мнение: ${this._eventRules(pending.id, draft.label, pending.option)}</strong>
             <small>${pending.decision ? draft.matches ? 'Подтвердите, чтобы отправить решение. Сервер повторно проверит его.' : 'Условия изменились: выберите решение заново.' : 'Оно видно только вам и ещё не отправлено.'}</small>
@@ -300,7 +290,7 @@ const EUContentUI = {
             ${actorHtml}
             <p class="event-status-line">${pending.waitingBattle ? 'Сначала завершите бой (кнопка «Бой»).' : pending.decision ? 'Ваше решение' : 'Ожидаем решение: ' + esc(seat && (seat.realm ? this._realm(seat.realm, seat.name) : seat.name) || pending.seat)}</p>
             ${pending.summary ? `<p class="content-instruction">${this._eventRules(pending.id, pending.summary, pending.option)}</p>` : ''}
-            ${rulerHtml}${draftHtml}${previewHtml}
+            ${draftHtml}${previewHtml}
             ${pending.canWithdraw ? `<button type="button" data-withdraw-diplomacy="${esc(pending.id)}">Отозвать предложение · без затрат</button>` : ''}
             ${pending.decision ? this.form(pending.decision, 'answerEvent', pending.id, false, pending.id, pending.option) : ''}</section>`;
     },
@@ -509,6 +499,15 @@ const EUContentUI = {
             </details>`).join('')}</section>`;
     },
     bind(root, send) {
+        // Touching an open form re-arms its map-target picking (a text hint
+        // disarms it): one event the HUD listens for, see EUHud.attach.
+        if (typeof document !== 'undefined' && document.dispatchEvent) {
+            const arm = () => document.dispatchEvent(new CustomEvent('eu-map-pick-arm'));
+            for (const form of root.querySelectorAll('[data-content-form], [data-relation-action], [data-diplomatic-deal], [data-influence-action]')) {
+                form.addEventListener('pointerdown', arm);
+                form.addEventListener('focusin', arm);
+            }
+        }
         for(const form of root.querySelectorAll('[data-influence-action]')){
             form.addEventListener('change',()=>{for(const row of form.querySelectorAll('.ties-cubes')){const checked=row.querySelector('input[type=checkbox]').checked;row.querySelector('[data-influence-count]').disabled=!checked;const money=row.querySelector('[data-influence-money]');if(money)money.disabled=!checked;}});
             form.addEventListener('submit',event=>{event.preventDefault();if(!form.checkValidity())return;

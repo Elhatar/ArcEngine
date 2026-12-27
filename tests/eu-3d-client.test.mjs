@@ -337,12 +337,13 @@ test('rejection toasts always carry the server\'s reason, resource shortage incl
 // --- Realm targets answer on the 3D map, not through walls of buttons -------
 const ContentUI = require('../js/eu/EUContentUI.js');
 
-test('a single-target card (DIP-04 style) is one map-picked variant that auto-submits', () => {
+test('a single-target card (DIP-04 style) keeps an explicit play button — never auto-submits', () => {
     const decision = { kind: 'play', variants: [{ id: 'relation', label: 'Royal Marriage',
         choices: [{ key: 'realm', label: 'Держава', count: 1, options: ['france', 'castile'] }] }] };
     const html = ContentUI.form(decision, 'playCard', 'inst-1');
-    assert.ok(html.includes('data-content-auto="1"'), 'map pick submits itself');
-    assert.ok(!html.includes('type="submit"'), 'no extra button for an auto form');
+    assert.ok(!html.includes('data-content-auto="1"'), 'a map pick does not submit the card — play is explicit only');
+    assert.ok(html.includes('type="submit"'), 'the play button is always rendered');
+    assert.ok(html.includes('Сыграть карту'), 'the button reads «Сыграть карту»');
     assert.ok(html.includes('data-map-realm="france"'), 'realm options carry map ids');
     assert.ok(html.includes('data-content-target="realm"'), 'the target select is map-wired');
     assert.ok(html.includes('<option value="relation"'), 'the lone variant is the reward');

@@ -109,7 +109,6 @@ const EUGlossary = {
                 ['Тратится на повышение стабильности, обращение областей, колонизацию, идеи и административные карты.', 'Spent on raising stability, converting areas, colonizing, ideas, and admin cards.'],
                 ['Максимум — 10. Излишек сверх предела в фазе дохода сгорает.', 'Capped at 10; excess gained during Income is lost.'],
             ],
-            tip: ['Держите запас 3–5 очков перед фазой мира, чтобы быстро погасить падение стабильности или беспорядки.', 'Keep 3–5 saved before Peace to recover quickly from stability drops.'],
             related: ['monarchPower', 'stability', 'act.convert', 'act.colonize'],
         },
         dip: {
@@ -120,7 +119,6 @@ const EUGlossary = {
                 ['Тратится на размещение влияния, торговлю, браки, союзы, фабрикацию претензий и дипломатические карты.', 'Spent on placing influence, trading, marriages, alliances, claims, and diplomatic cards.'],
                 ['Максимум — 10. Излишек сверх предела в фазе дохода сгорает.', 'Capped at 10; excess gained during Income is lost.'],
             ],
-            tip: ['1 очко дипломатии на торговлю приносит доход от выбранного торгового узла (или 2 дуката при отказе).', '1 Diplomatic Power spent on Trade pays income from the chosen node (or 2 ducats if declined).'],
             related: ['monarchPower', 'act.trade', 'influence', 'claim'],
         },
         mil: {
@@ -131,7 +129,6 @@ const EUGlossary = {
                 ['Тратится на марш армий, поход флота, набор войск, осаду, объявление войны, восстановление резерва и назначение полководцев.', 'Spent on marching, sailing, recruiting, sieges, declaring war, refreshing manpower, and appointing leaders.'],
                 ['Максимум — 10. Пополняется в фазе дохода по навыку правителя и советника.', 'Capped at 10. Refilled in Income based on your ruler and advisor skill.'],
             ],
-            tip: ['Без хотя бы 1 очка военной власти вы не сможете двинуть войско или нанять отряды в решающий ход.', 'Without at least 1 Military Power you cannot march or recruit on a critical turn.'],
             related: ['monarchPower', 'act.move', 'act.recruit', 'manpower'],
         },
         monarchPower: {
@@ -152,7 +149,6 @@ const EUGlossary = {
                 ['Приходят из налогов городов и вассалов, торговли и премии за ранний пас.', 'Earned from town and vassal taxes, trade, and early-pass bonuses.'],
                 ['Если в казне накапливается 50+ дукатов, в фазе дохода появляется коррупция (штраф властью монарха: 1 за 50–59, 2 за 60–69, и далее +1 за каждые 10).', 'Holding 50+ ducats triggers corruption in Income (1 monarch power at 50–59, 2 at 60–69, +1 per extra 10).'],
             ],
-            tip: ['Старайтесь не копить сверх 49 дукатов — вкладывайте в армию, влияние или флот.', 'Avoid hoarding past 49 ducats; invest in troops, influence, or ships.'],
             related: ['tax', 'loan', 'act.trade', 'act.collect'],
         },
         prestige: {
@@ -186,7 +182,6 @@ const EUGlossary = {
                 ['На +3 даёт +2 бонусной власти монарха; на −3 отнимает 1. Если эффект даёт стабильность сверх +3, вместо роста начисляется +2 УПР.', 'At +3 grants +2 bonus monarch power; at −3 subtracts 1. Gaining stability past +3 grants +2 ADM instead.'],
                 ['Повышение — основное действие: стоит 5 УПР плюс текущее значение стабильности. На +3 недоступно.', 'Raising is a main action: it costs 5 ADM plus current stability. Unavailable at +3.'],
             ],
-            tip: ['Война без претензии (повода) сразу роняет стабильность на 2 (и ещё на 1, если есть брак).', 'Declaring war without a claim drops stability by 2 (plus 1 more if married).'],
             related: ['adm', 'unrest', 'act.declareWar', 'loan'],
         },
         manpower: {
@@ -233,7 +228,6 @@ const EUGlossary = {
                 ['Нападение на державу, с которой заключён брак, дополнительно снижает стабильность на 1.', 'Declaring war on a married realm inflicts an extra 1 stability penalty.'],
                 ['Уменьшает стоимость мирного разрыва союза.', 'Reduces cost of breaking a peaceful alliance.'],
             ],
-            tip: ['Заключайте брак с сильным соседом, чтобы обезопасить фланг.', 'Marry a strong neighbor to secure your border.'],
             related: ['disputedSuccession', 'alliance', 'influence', 'act.declareWar'],
         },
         disputedSuccession: {
@@ -256,7 +250,6 @@ const EUGlossary = {
                 ['Призыв в оборонительную войну стоит 1 влияние (в наступательную — 2). Союзная малая держава выставляет отряды на ½ своего налога (до 5).', 'Defensive call to arms costs 1 influence (offensive costs 2). An NPR ally sends units equal to ½ its tax (max 5).'],
                 ['Отказ прийти на защиту союзника стоит 2 престижа, 5 влияния и накладывает перемирие.', 'Refusing a defensive call costs 2 prestige, 5 influence, and places a truce.'],
             ],
-            tip: ['Союзник, граничащий с врагом, при призыве приносит ещё +1 военную власть.', 'An ally bordering the new enemy also grants +1 Military Power when called.'],
             related: ['act.forgeAlliance', 'marriage', 'influence', 'act.cutTies'],
         },
         'act.forgeAlliance': {
@@ -282,7 +275,6 @@ const EUGlossary = {
                 ['Размещается в соседних областях, прибрежных к вашим морям или по условиям карт.', 'Placed in adjacent areas, reachable coastlines, or via card effects.'],
                 ['У каждой державы общий запас из 30 жетонов: на влияние, очки власти монарха, витрину, смену фокуса и маркеры оккупации/мятежа. Остаток указан во вкладках «Дипломатия» и «Держава».', 'Each realm shares a 30-cube supply across influence, monarch power, display cards, focus change, and occupation/rebel markers. Remaining cubes appear in the Diplomacy and Realm tabs.'],
             ],
-            tip: ['Если жетоны в запасе кончились, старые можно вернуть малым действием «Разрыв связей» или прямо при размещении.', 'If you run out of cubes, retrieve old ones via Cut Ties or inside the Influence panel.'],
             related: ['act.forgeAlliance', 'claim', 'act.cutTies', 'dip'],
         },
         mortality: {
@@ -839,7 +831,6 @@ const EUGlossary = {
                 ['Найм на 2 дуката дороже регулярных: пехота 4 (вместо 2), кавалерия 7 (вместо 5), артиллерия 8 (вместо 6).', 'Hire costs 2 ducats more than regulars: infantry 4 (vs 2), cavalry 7 (vs 5), artillery 8 (vs 6).'],
                 ['Содержание вдвое дороже: 2 дуката за раунд вместо 1. За один ход можно нанять до 3 наёмников.', 'Upkeep is doubled: 2 ducats per round instead of 1. Up to 3 mercenaries may be hired per turn.'],
             ],
-            tip: ['Удобно нанимать в затяжной войне, когда резерв опустел, а казна ещё полна.', 'Ideal in long wars when manpower is empty but your treasury is full.'],
             related: ['manpower', 'act.recruit', 'ducats', 'army'],
         },
         ships: {
@@ -1310,11 +1301,12 @@ const EUGlossary = {
         botPower: {
             icon: 'bot', tone: 'muted', cat: ['Боты', 'Bots'],
             title: ['Сила бота', 'Bot Power'],
-            summary: ['Особый счётчик усиления державы-бота в соло-игре и партиях с ИИ.', 'Special scaling counter for AI-controlled realms.'],
+            summary: ['Единый запас очков власти бота на раунд: из него бот оплачивает все свои действия.', "The bot's single power pool for the round: every bot action is paid from it."],
             rules: [
-                ['Накапливается при раннем пасе бота и за крупное число городов, усиливая его действия.', 'Earned when a bot passes early or holds many towns, boosting its actions.'],
+                ['Пополняется в фазе дохода: дукаты бота превращаются в очки по курсу сценария, долги по займам вычитаются; бонусы за ранний пас и правила сценария добавляют очки сверх этого.', 'Refilled in Income: bot ducats convert into points at the scenario rate, loan debts are subtracted; early-pass and scenario bonuses add extra points.'],
+                ['Сила 1–2 — бот ограничен и почти бездействует; 5–6 — обычный темп; 9 и больше — бот успевает почти всё за раунд.', 'Power 1–2 means a barely active bot; 5–6 a normal pace; 9+ means the bot can do almost everything in a round.'],
             ],
-            related: ['act.bot', 'act.autobot'],
+            related: ['act.bot', 'act.autobot', 'monarchPower'],
         },
     },
 
@@ -1832,17 +1824,62 @@ const EUGlossary = {
         return String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
     },
 
-    _pickMapCandidate(list, prevWord, nextWord, phrase) {
+    _pickMapCandidate(list, prevWord, nextWord, phrase, opts = {}) {
         if (!list || !list.length) return null;
         if (list.length === 1) return list[0];
         const ctx = `${prevWord || ''} ${nextWord || ''}`.toLowerCase();
+        const ph = String(phrase || '').toLowerCase();
         const prefer = kind => list.find(x => x.kind === kind);
-        if (/(узел|узл|торгов|node)/.test(ctx)) return prefer('tradeNode') || list[0];
-        if (/(област|регион|area|region)/.test(ctx)) return prefer('area') || list[0];
-        if (/(город|провинци|порт|столиц|town|city|port|province)/.test(ctx)) return prefer('city') || list[0];
-        if (/(мор[еяю]|залив|пролив|океан|зон[аеуы]|sea|gulf|bay|ocean|channel|strait)/.test(ctx)) return prefer('sea') || list[0];
-        if (phrase && /(мор[еяюм]|залив|пролив|океан|ла-манш|sea|gulf|bay|ocean|channel|strait)/.test(phrase)) return prefer('sea') || list[0];
+        const chain = [];
+        if (/(узел|узл|торгов|node)/.test(ctx)) chain.push('tradeNode');
+        if (/(област|регион|area|region)/.test(ctx)) chain.push('area');
+        if (/(город|провинци|порт|столиц|town|city|port|province)/.test(ctx)) chain.push('city');
+        if (/(мор[еяю]|залив|пролив|океан|зон[аеуы]|sea|gulf|bay|ocean|channel|strait)/.test(ctx)) chain.push('sea');
+        if (/(узел|узл|торгов|node)/.test(ph)) chain.push('tradeNode');
+        if (/(област|регион|area|region)/.test(ph)) chain.push('area');
+        if (/(город|провинци|порт|столиц|town|city|port|province)/.test(ph)) chain.push('city');
+        if (/(мор[еяюм]|залив|пролив|океан|зон[аеуы]|ла-манш|sea|gulf|bay|ocean|channel|strait)/.test(ph)) chain.push('sea');
+        // Mission and event prose speaks about places on the board: a bare
+        // capitalized name that is also a Realm means the Area there.
+        if (opts.areaFirst) chain.push('area', 'city');
+        for (const kind of chain) {
+            const hit = prefer(kind);
+            if (hit) return hit;
+        }
         return list[0];
+    },
+    /** Prose disambiguation for realm/area homonyms (RU + EN). The board marks
+     *  Realms with «›», so a bare name follows the sentence grammar:
+     *  «в/из/на Арагоне» is the Area; «Арагон получает…» and «с Арагоном» are
+     *  the Realm; an imperative object («удержать Неаполь») is the Area. */
+    _areaFirstMapCandidate(list, chunk, start, end) {
+        if (!list || !list.length) return null;
+        if (list.length === 1) return list[0];
+        const prefer = kind => list.find(x => x.kind === kind);
+        const before = chunk.slice(0, start);
+        const after = chunk.slice(end);
+        const nextWord = (after.match(/[а-яёa-zA-Z]+/) || [''])[0].toLowerCase();
+        // Subject of the sentence: a bare name followed by a 3rd-person verb.
+        if (/^(получает|получит|теряет|потеряет|может|платит|заплатит|кладёт|кладет|выкладывает|заключает|заключит|объявляет|объявит|изучает|изучит|владеет|вассализирует|обязан|обязана|обязано|должен|должна|должно|перейдёт|перейдет|переходит|отказывается|соглашается|выбирает|становится|остаётся|остается|возвращает|вернёт|вернет|убирает|уберёт|уберет|заменяет|заменит|терпит|gets|loses|may|can|pays|concludes|declares|owns|must)$/.test(nextWord)) {
+            return prefer('realm') || null;
+        }
+        // Backwards scan over the clause for the governing preposition.
+        const tokens = (before.toLowerCase().match(/[а-яёa-z]+/g) || []);
+        const areaPrep = ['в', 'во', 'из', 'на', 'у', 'по', 'за', 'про', 'in', 'from', 'on', 'at', 'of', 'into'];
+        const realmPrep = ['с', 'со', 'к', 'ко', 'with', 'toward', 'towards'];
+        for (let i = tokens.length - 1; i >= 0; i--) {
+            const w = tokens[i];
+            if (w === 'и' || w === 'или' || w === 'либо' || w === 'or' || w === 'and') continue;
+            if (areaPrep.includes(w)) return prefer('area') || null;
+            if (realmPrep.includes(w)) return prefer('realm') || null;
+            // Imperative addressed to the reader: its object is a target —
+            // choosing/picking names a Realm, holding/taking names an Area.
+            if (i === tokens.length - 1 && /^(выберите|выбрать|отметьте|укажите|отлучить|отлучите|поддержите|choose|pick|select|excommunicate)$/.test(w)) {
+                return prefer('realm') || prefer('area') || null;
+            }
+            break;
+        }
+        return prefer('area') || null;
     },
 
     /** Annotate already-HTML-escaped text with interactive glossary terms and clickable map links. */
@@ -1895,7 +1932,13 @@ const EUGlossary = {
                     if (mapList && mapList.length) {
                         const prev = i > 0 ? words[i - 1].low : '';
                         const next = i + len < words.length ? words[i + len].low : '';
-                        const hit = this._pickMapCandidate(mapList, prev, next, phrase);
+                        // «›» before a name is the printed Realm marker (›Aragon):
+                        // that name is the Realm, never the same-named Area.
+                        // In prose (missions/events) the grammar decides.
+                        const realmMarked = words[i].start > 0 && chunk[words[i].start - 1] === '›';
+                        const hit = realmMarked ? (mapList.find(x => x.kind === 'realm') || this._pickMapCandidate(mapList, prev, next, phrase, opts))
+                            : opts.areaFirst ? (this._areaFirstMapCandidate(mapList, chunk, words[i].start, words[i + len - 1].end) || this._pickMapCandidate(mapList, prev, next, phrase, opts))
+                            : this._pickMapCandidate(mapList, prev, next, phrase, opts);
                         if (hit) {
                             const start = words[i].start, end = words[i + len - 1].end;
                             const alt = mapList.filter(x => x !== hit).map(x => `${x.kind}:${x.id}`).join('|');
